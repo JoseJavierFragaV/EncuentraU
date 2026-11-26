@@ -19,7 +19,7 @@ const obtenerTodos = async (esAdmin = false) => {
             r.descripcion,
             r.caracteristicas,
             r.color,
-            r.fecha_ocurrencia,
+            r.fecha_ocurrencia::text AS fecha_ocurrencia,
             r.fecha_reporte,
             r.estado,
             r.es_temporal,
@@ -42,8 +42,12 @@ const obtenerTodos = async (esAdmin = false) => {
 // Consultar un reporte por ID
 const obtenerPorId = async (id, esAdmin = false) => {
     const resultado = await pool.query(
-        `SELECT r.*, ci.fecha_expiracion
+        `SELECT r.*, r.fecha_ocurrencia::text AS fecha_ocurrencia, ci.fecha_expiracion,
+                c.nombre AS categoria, u.nombre AS ubicacion, e.nombre AS evento
          FROM reporte r
+         JOIN categoria c ON c.id_categoria = r.id_categoria
+         JOIN ubicacion u ON u.id_ubicacion = r.id_ubicacion
+         LEFT JOIN evento e ON e.id_evento = r.id_evento
          LEFT JOIN carga_inicial ci ON ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
          WHERE r.id_reporte = $1 AND (
              NOT r.es_temporal OR ($2::boolean AND ci.fecha_expiracion > statement_timestamp())
@@ -57,14 +61,53 @@ const obtenerPorId = async (id, esAdmin = false) => {
 // Consultar reportes de un usuario
 const obtenerPorUsuario = async (idUsuario) => {
     const resultado = await pool.query(
-        `SELECT *
-         FROM reporte
-         WHERE id_usuario = $1 AND NOT es_temporal
-         ORDER BY id_reporte DESC`,
+        `SELECT r.*, r.fecha_ocurrencia::text AS fecha_ocurrencia,
+                c.nombre AS categoria, u.nombre AS ubicacion, e.nombre AS evento
+         FROM reporte r
+         JOIN categoria c ON c.id_categoria = r.id_categoria
+         JOIN ubicacion u ON u.id_ubicacion = r.id_ubicacion
+         LEFT JOIN evento e ON e.id_evento = r.id_evento
+         WHERE r.id_usuario = $1 AND NOT r.es_temporal
+         ORDER BY r.id_reporte DESC`,
         [idUsuario]
     );
 
     return resultado.rows;
+};
+
+const obtenerSeguimiento = async (id, idUsuario) => {
+    const { rows } = await pool.query(
+        `SELECT propio.estado,
+                ARRAY(
+                    SELECT json_build_object(
+                        'estado_anterior', h.estado_anterior, 'estado_nuevo', h.estado_nuevo,
+                        'fecha_cambio', h.fecha_cambio
+                    )
+                    FROM historial_estado h
+                    WHERE h.id_reporte = propio.id_reporte
+                    ORDER BY h.fecha_cambio DESC, h.id_historial DESC
+                ) AS historial,
+                ARRAY(
+                    SELECT json_build_object(
+                        'id_coincidencia', c.id_coincidencia, 'id_reporte', otro.id_reporte,
+                        'nombre_objeto', otro.nombre_objeto, 'estado', c.estado,
+                        'puntaje', c.puntaje_total, 'fecha_entrega', e.fecha_entrega
+                    )
+                    FROM coincidencia c
+                    JOIN reporte otro ON otro.id_reporte = CASE
+                        WHEN c.id_reporte_perdido = propio.id_reporte THEN c.id_reporte_encontrado
+                        ELSE c.id_reporte_perdido
+                    END
+                    LEFT JOIN entrega e ON e.id_coincidencia = c.id_coincidencia AND c.estado = 'CONFIRMADA'
+                    WHERE propio.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
+                      AND NOT otro.es_temporal AND c.estado IN ('PENDIENTE', 'CONFIRMADA')
+                    ORDER BY c.puntaje_total DESC, c.id_coincidencia DESC
+                ) AS coincidencias
+         FROM reporte propio
+         WHERE propio.id_reporte = $1 AND propio.id_usuario = $2 AND NOT propio.es_temporal`,
+        [id, idUsuario]
+    );
+    return rows[0];
 };
 
 // Crear reporte
@@ -166,18 +209,29 @@ const actualizar = async (id, datos) => {
 };
 
 // Cambiar estado del reporte
-const cambiarEstado = async (id, estado) => {
+const cambiarEstado = async (id, estado, idUsuario) => {
     const resultado = await pool.query(
-        `UPDATE reporte
-         SET estado = $1
-         WHERE id_reporte = $2
-           AND (NOT es_temporal OR EXISTS (
-               SELECT 1 FROM carga_inicial ci
-               WHERE ci.entidad = 'reporte' AND ci.id_registro = reporte.id_reporte
-                 AND ci.fecha_expiracion > statement_timestamp()
-           ))
-         RETURNING *`,
-        [estado, id]
+        `WITH anterior AS (
+            SELECT r.* FROM reporte r
+            WHERE r.id_reporte = $2 AND (NOT r.es_temporal OR EXISTS (
+                SELECT 1 FROM carga_inicial ci
+                WHERE ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
+                  AND ci.fecha_expiracion > statement_timestamp()
+            ))
+            FOR UPDATE
+        ), cambio AS (
+            UPDATE reporte r SET estado = $1
+            FROM anterior a
+            WHERE r.id_reporte = a.id_reporte AND a.estado <> $1
+            RETURNING r.*
+        ), historial AS (
+            INSERT INTO historial_estado (id_reporte, id_usuario, estado_anterior, estado_nuevo)
+            SELECT a.id_reporte, $3, a.estado, c.estado FROM anterior a JOIN cambio c USING (id_reporte)
+        )
+        SELECT * FROM cambio
+        UNION ALL
+        SELECT * FROM anterior WHERE NOT EXISTS (SELECT 1 FROM cambio)`,
+        [estado, id, idUsuario]
     );
 
     return resultado.rows[0];
@@ -187,6 +241,7 @@ module.exports = {
     obtenerTodos,
     obtenerPorId,
     obtenerPorUsuario,
+    obtenerSeguimiento,
     crear,
     actualizar,
     cambiarEstado

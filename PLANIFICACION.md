@@ -8,7 +8,7 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 | --- | --- | --- |
 | 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
 | 2. Carga temporal | Verificada localmente. Publicación pendiente | Aislamiento, expiración, limpieza segura, pruebas locales, tarea programada y publicación autorizada |
-| 3. Portal estudiantil | Pendiente | Registro, perfil, navegación por rol, reportes propios, búsqueda y seguimiento |
+| 3. Portal estudiantil | Implementada y verificada localmente | Registro, perfil, navegación por rol, reportes propios, búsqueda y consulta de seguimiento |
 | 4. Reportes | Pendiente | Fotografías, validaciones, filtros, paginación, formularios y detalle |
 | 5. Coincidencias | Pendiente | Puntuación explicable, recálculo y revisión |
 | 6. Recuperación | Pendiente | Validación de propiedad, entrega, estados e historial |
@@ -26,7 +26,7 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 - [x] Preparar las migraciones y documentar el orden de despliegue.
 - [ ] Con autorización, probar en una rama aislada de Neon, aplicar las migraciones pendientes en producción, subir a GitHub y desplegar en Render y Vercel.
 - [ ] Configurar una tarea independiente que retire lotes vencidos durante la suspensión de Render y verificar su ejecución con el entorno publicado.
-- [ ] Verificar en internet ambos roles y los botones, y comenzar la Fase 3 al cerrar esta fase.
+- [ ] Verificar en internet ambos roles y los botones.
 
 ## Hallazgos y decisiones de la Fase 2
 
@@ -54,4 +54,15 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Preparar `backend/scripts/demoFase2.js` para lanzar la aplicación con un PostgreSQL descartable, un administrador ficticio y un reporte de referencia.
 - [x] Recorrer la interfaz real en el navegador. Se verificó el paso de 1 a 101 reportes, 100 etiquetas de dato temporal, 50 cuentas temporales, el vencimiento visible y la vuelta a 1 reporte tras limpiar.
 - [x] Documentar en el README cómo repetir la demostración.
-- [ ] Completar la publicación cuando esté disponible el acceso a Neon. El portal estudiantil queda fuera del avance de hoy.
+- [ ] Completar la publicación cuando esté disponible el acceso a Neon. La versión local de la Fase 2 sigue siendo la demostración principal para la entrega.
+
+## Fase 3. Portal estudiantil
+
+- [x] Registro por correo, sin dominio obligatorio y con rol `USUARIO` asignado por el servidor. El inicio de sesión conserva el panel administrativo y dirige a estudiantes a su portal.
+- [x] Inicio estudiantil, perfil editable, reportes de pérdida y hallazgo, listado de reportes propios y búsqueda por nombre y tipo.
+- [x] Detalle y edición por propietario. Los datos identificativos del propietario y las características privadas se excluyen del catálogo y del detalle de reportes ajenos.
+- [x] Seguimiento por reporte propio. Registra cambios de estado administrativos y consulta coincidencias y entregas existentes. Los historiales previos se preservan.
+- [x] Verificar en PostgreSQL el registro, el perfil, el aislamiento de datos, los permisos, el historial y la consulta de una coincidencia confirmada de prueba. Pasaron las seis pruebas de la suite ampliada, incluidas las comprobaciones de la Fase 2.
+- [x] Verificar en un navegador el registro, la publicación de un hallazgo, su seguimiento, la búsqueda y la actualización del perfil. El inicio se apiló correctamente a 390 píxeles, sin desplazamiento horizontal.
+- [ ] Las coincidencias automáticas se implementarán en la Fase 5. La validación de propiedad y el flujo completo de entrega corresponden a la Fase 6.
+- [ ] Revisar la exposición del registro público antes de habilitarlo en producción, en particular verificación de correo y límites de solicitudes.

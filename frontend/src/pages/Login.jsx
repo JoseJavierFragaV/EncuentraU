@@ -6,6 +6,9 @@ import './Login.css';
 function Login({ onLogin }) {
     const [correo, setCorreo] = useState('');
     const [contrasena, setContrasena] = useState('');
+    const [nombre, setNombre] = useState('');
+    const [apellido, setApellido] = useState('');
+    const [registro, setRegistro] = useState(false);
     const [error, setError] = useState('');
     const [cargando, setCargando] = useState(false);
 
@@ -15,9 +18,9 @@ function Login({ onLogin }) {
         setCargando(true);
 
         try {
-            const datos = await apiRequest('/auth/login', {
+            const datos = await apiRequest(registro ? '/auth/registro' : '/auth/login', {
                 method: 'POST',
-                body: JSON.stringify({ correo, contrasena })
+                body: JSON.stringify(registro ? { nombre, apellido, correo, contrasena } : { correo, contrasena })
             });
 
             onLogin(datos.token, datos.usuario);
@@ -37,37 +40,62 @@ function Login({ onLogin }) {
                     <p>Sistema de objetos perdidos y encontrados</p>
                 </div>
 
-                <h2>Iniciar sesión</h2>
+                <h2>{registro ? 'Crear cuenta estudiantil' : 'Iniciar sesión'}</h2>
                 <p className="login-description">
-                    Ingresa tus credenciales para continuar.
+                    {registro ? 'Registra tu cuenta para reportar y buscar objetos.' : 'Ingresa tus credenciales para continuar.'}
                 </p>
 
                 <form onSubmit={iniciarSesion}>
-                    <label>Correo electrónico</label>
+                    {registro && (
+                        <>
+                            <label htmlFor="cuenta-nombre">Nombre</label>
+                            <input id="cuenta-nombre" autoComplete="given-name" maxLength={100} required
+                                value={nombre} onChange={e => setNombre(e.target.value)} />
+                            <label htmlFor="cuenta-apellido">Apellido</label>
+                            <input id="cuenta-apellido" autoComplete="family-name" maxLength={100} required
+                                value={apellido} onChange={e => setApellido(e.target.value)} />
+                        </>
+                    )}
+                    <label htmlFor="cuenta-correo">Correo electrónico</label>
                     <input
+                        id="cuenta-correo"
                         type="email"
+                        autoComplete={registro ? 'email' : 'username'}
+                        maxLength={150}
                         placeholder="Ingrese su correo"
                         value={correo}
                         onChange={(e) => setCorreo(e.target.value)}
                         required
                     />
 
-                    <label>Contraseña</label>
+                    <label htmlFor="cuenta-contrasena">Contraseña</label>
                     <input
+                        id="cuenta-contrasena"
                         type="password"
+                        autoComplete={registro ? 'new-password' : 'current-password'}
+                        minLength={registro ? 8 : undefined}
+                        aria-describedby={registro ? 'cuenta-ayuda' : undefined}
                         placeholder="Ingrese su contraseña"
                         value={contrasena}
                         onChange={(e) => setContrasena(e.target.value)}
                         required
                     />
 
-                    {error && <div className="login-error">{error}</div>}
+                    {registro && <p className="login-ayuda" id="cuenta-ayuda">Usa al menos 8 caracteres.</p>}
+                    {error && <div className="login-error" role="alert">{error}</div>}
 
                     <button type="submit" disabled={cargando}>
-                        {cargando ? 'Ingresando...' : 'Ingresar'}
+                        {cargando ? 'Procesando…' : registro ? 'Crear cuenta' : 'Ingresar'}
                     </button>
                 </form>
 
+                <button className="login-cambiar" type="button" disabled={cargando} onClick={() => {
+                    setRegistro(!registro);
+                    setError('');
+                    setContrasena('');
+                }}>
+                    {registro ? 'Volver a iniciar sesión' : 'Crear cuenta estudiantil'}
+                </button>
                 <p className="login-footer">
                     EncuentraU © 2026
                 </p>

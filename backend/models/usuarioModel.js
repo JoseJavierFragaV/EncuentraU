@@ -44,6 +44,16 @@ const obtenerSesionActiva = async (id) => {
     return rows[0];
 };
 
+const actualizarNombre = async (id, nombre, apellido) => {
+    const { rows } = await pool.query(
+        `UPDATE usuario SET nombre = $2, apellido = $3
+         WHERE id_usuario = $1 AND estado AND NOT es_temporal
+         RETURNING id_usuario, nombre, apellido, correo, rol`,
+        [id, nombre, apellido]
+    );
+    return rows[0];
+};
+
 // Crear usuario
 const crear = async (nombre, apellido, correo, contrasena, rol) => {
     const resultado = await pool.query(
@@ -119,6 +129,7 @@ module.exports = {
     obtenerPorId,
     obtenerPorCorreo,
     obtenerSesionActiva,
+    actualizarNombre,
     crear,
     actualizar,
     actualizarContrasena,

@@ -1,0 +1,368 @@
+.portal-estudiante {
+    min-height: 100vh;
+    background: #f8f6fc;
+    color: #251938;
+}
+
+.portal-estudiante button,
+.portal-estudiante input,
+.portal-estudiante select,
+.portal-estudiante textarea {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.portal-estudiante button {
+    cursor: pointer;
+}
+
+.portal-estudiante button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.portal-estudiante :focus-visible {
+    outline: 3px solid #9d64d4;
+    outline-offset: 3px;
+}
+
+.estudiante-cabecera {
+    background: #fff;
+    border-bottom: 1px solid #e8e1f2;
+}
+
+.estudiante-cabecera-interior {
+    max-width: 1120px;
+    margin: auto;
+    padding: 14px clamp(16px, 4vw, 42px);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.estudiante-cabecera button,
+.estudiante-enlace {
+    border: 0;
+    background: transparent;
+    color: #52317d;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 8px;
+}
+
+.estudiante-cabecera .estudiante-marca {
+    flex: none;
+    padding-inline: 0;
+    color: #3d2061;
+    font-size: 1.35rem;
+    letter-spacing: -0.04em;
+}
+
+.estudiante-cabecera nav {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+}
+
+.estudiante-cabecera [aria-current],
+.estudiante-cabecera button:hover,
+.estudiante-enlace:hover {
+    background: #efe6fa;
+}
+
+.estudiante-salir {
+    flex: none;
+}
+
+.estudiante-contenido {
+    width: min(1120px, 100%);
+    margin-inline: auto;
+    padding: clamp(20px, 5vw, 46px) clamp(16px, 4vw, 42px) 64px;
+}
+
+.estudiante-contenido h1,
+.estudiante-contenido h2,
+.estudiante-contenido h3 {
+    margin: 0;
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+}
+
+.estudiante-contenido h1 {
+    font-size: clamp(1.8rem, 5vw, 2.65rem);
+    letter-spacing: -0.035em;
+}
+
+.estudiante-contenido p,
+.estudiante-contenido dd {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.estudiante-portada {
+    padding: clamp(24px, 6vw, 60px);
+    border-radius: 26px;
+    background: radial-gradient(ellipse at top right, #7544ad, #2d164c 76%);
+    color: #fff;
+}
+
+.estudiante-portada h1 {
+    max-width: 13ch;
+    font-size: clamp(2.3rem, 6vw, 4.2rem);
+}
+
+.estudiante-portada p {
+    color: #f3e8ff;
+    margin-block: 14px 24px;
+}
+
+.estudiante-primario,
+.estudiante-secundario {
+    padding: 10px 15px;
+    border: 1px solid #6838a3;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.estudiante-primario {
+    background: #6838a3;
+    color: #fff;
+}
+
+.estudiante-secundario,
+.estudiante-portada .estudiante-primario {
+    background: #fff;
+    color: #4e287e;
+}
+
+.estudiante-primario:hover {
+    background: #502780;
+    color: #fff;
+}
+
+.estudiante-secundario:hover {
+    background: #f2e8ff;
+}
+
+.estudiante-acciones-inicio,
+.estudiante-grid,
+.estudiante-datos,
+.estudiante-formulario,
+.estudiante-seguimiento {
+    display: grid;
+    gap: 17px;
+}
+
+.estudiante-acciones-inicio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 18px;
+}
+
+.estudiante-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+}
+
+.estudiante-tarjeta,
+.estudiante-panel,
+.estudiante-vacio {
+    padding: clamp(16px, 4vw, 26px);
+    border: 1px solid #e8e1f2;
+    border-radius: 16px;
+    background: #fff;
+    min-width: 0;
+}
+
+.estudiante-panel + .estudiante-panel {
+    margin-top: 18px;
+}
+
+.estudiante-tarjeta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.estudiante-tarjeta p {
+    margin: 0;
+    color: #4d415e;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.estudiante-tarjeta .estudiante-enlace {
+    margin-top: auto;
+}
+
+.estudiante-tarjeta-meta,
+.estudiante-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.estudiante-encabezado,
+.estudiante-panel h1 {
+    margin-block: 10px 22px;
+}
+
+.estudiante-encabezado h1 {
+    margin: 0;
+}
+
+.estudiante-tarjeta-meta {
+    width: 100%;
+}
+
+.estudiante-tipo,
+.estudiante-estado {
+    display: inline-block;
+    color: #573084;
+    background: #eee4fb;
+    border-radius: 99px;
+    padding: 5px 9px;
+    font-size: 0.81rem;
+    font-weight: 700;
+}
+
+.estudiante-tipo[data-tipo="ENCONTRADO"],
+.estudiante-estado[data-estado="RECUPERADO"],
+.estudiante-estado[data-estado="CONFIRMADA"] {
+    color: #175942;
+    background: #e0f5ed;
+}
+
+.estudiante-estado[data-estado="EN_REVISION"],
+.estudiante-estado[data-estado="PENDIENTE"] {
+    color: #745016;
+    background: #fff1ce;
+}
+
+.estudiante-estado[data-estado="CERRADO"] {
+    color: #484258;
+    background: #eeedf1;
+}
+
+.estudiante-datos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+    width: 100%;
+    margin: 0;
+}
+
+.estudiante-datos dt {
+    color: #6a5e78;
+    font-size: 0.84rem;
+}
+
+.estudiante-datos dd {
+    margin: 3px 0 0;
+}
+
+.estudiante-formulario,
+.estudiante-seguimiento,
+.estudiante-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.estudiante-filtros {
+    display: grid;
+    gap: 15px;
+    margin-bottom: 20px;
+    max-width: 620px;
+}
+
+.estudiante-filtros label,
+.estudiante-formulario label {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    font-weight: 600;
+}
+
+.estudiante-filtros :is(input, select),
+.estudiante-formulario :is(input, select, textarea) {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #b8a9cb;
+    border-radius: 8px;
+    color: #251938;
+    background: #fff;
+}
+
+.estudiante-formulario input[readonly] {
+    background: #f4f0fa;
+}
+
+.estudiante-formulario textarea {
+    resize: vertical;
+}
+
+.estudiante-campo-ancho {
+    grid-column: 1 / -1;
+}
+
+.estudiante-con-ayuda {
+    display: grid;
+    gap: 6px;
+}
+
+.estudiante-campo-ancho small {
+    font-weight: 400;
+    color: #554666;
+}
+
+.estudiante-volver {
+    margin-bottom: 16px;
+}
+
+.estudiante-aviso,
+.estudiante-error {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #e0f5ed;
+    color: #175942;
+}
+
+.estudiante-error {
+    background: #fff0f1;
+    color: #9d2036;
+}
+
+.estudiante-seguimiento {
+    margin-top: 14px;
+}
+
+.estudiante-seguimiento ul {
+    list-style: none;
+    padding: 0;
+}
+
+.estudiante-seguimiento li {
+    margin-block: 8px;
+}
+
+@media (max-width: 680px) {
+    .estudiante-cabecera-interior {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 9px;
+    }
+
+    .estudiante-cabecera nav {
+        order: 1;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+    }
+
+    .estudiante-acciones-inicio,
+    .estudiante-formulario,
+    .estudiante-seguimiento,
+    .estudiante-filtros {
+        grid-template-columns: 1fr;
+    }
+}

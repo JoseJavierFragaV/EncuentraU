@@ -8,7 +8,7 @@ const path = require('node:path');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
 
-test('Carga inicial, permisos y expiración en PostgreSQL', { timeout: 60_000 }, async t => {
+test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, async t => {
     const [port, database] = process.argv.slice(2);
     assert.ok(/^encuentrau_fase2_[a-z0-9]+$/.test(database), 'Se requiere una base de pruebas dedicada');
     assert.ok(Number(port) > 1024 && Number(port) !== 5432, 'Se requiere el puerto de PostgreSQL de pruebas');
@@ -238,5 +238,72 @@ test('Carga inicial, permisos y expiración en PostgreSQL', { timeout: 60_000 },
         await pedir('/carga-inicial', 403, { ...comoAdmin, metodo: 'POST' });
         await db.query('UPDATE usuario SET estado = false WHERE id_usuario = $1', [estudiante.id_usuario]);
         await pedir('/reportes', 401, comoEstudiante);
+    });
+
+    await t.test('Registro estudiantil, perfil, reportes propios y seguimiento protegido', async () => {
+        await db.query("UPDATE usuario SET rol = 'ADMIN' WHERE id_usuario = $1", [admin.id_usuario]);
+        const nuevo = { nombre: ' Lucía ', apellido: 'Vega', correo: 'Lucia@example.net', contrasena };
+        await pedir('/auth/registro', 400, { metodo: 'POST', body: { ...nuevo, contrasena: 'x' } });
+        const registro = await pedir('/auth/registro', 201, { metodo: 'POST', body: { ...nuevo, rol: 'ADMIN' } });
+        const cuenta = { token: registro.token };
+        assert.equal(registro.usuario.rol, 'USUARIO');
+        assert.equal(registro.usuario.correo, 'lucia@example.net');
+        assert.equal(registro.usuario.nombre, 'Lucía');
+        assert.ok(!('contrasena' in registro.usuario));
+        await pedir('/auth/registro', 409, { metodo: 'POST', body: nuevo });
+        await pedir('/auth/perfil', 401);
+        await pedir('/usuarios', 403, cuenta);
+        await pedir('/carga-inicial', 403, { ...cuenta, metodo: 'POST' });
+        const perfil = await pedir('/auth/perfil', 200, cuenta);
+        assert.deepEqual(perfil, registro.usuario);
+        const editado = await pedir('/auth/perfil', 200, {
+            ...cuenta, metodo: 'PATCH',
+            body: { nombre: 'Lucía Isabel', apellido: nuevo.apellido, rol: 'ADMIN', id_usuario: admin.id_usuario }
+        });
+        assert.equal(editado.nombre, 'Lucía Isabel');
+        assert.equal(editado.id_usuario, perfil.id_usuario);
+        assert.equal(editado.rol, 'USUARIO');
+
+        const datosHallazgo = {
+            ...formulario, tipo: 'ENCONTRADO', nombre_objeto: 'Pañuelo', caracteristicas: 'Marca reservada'
+        };
+        await pedir('/reportes', 400, { ...cuenta, metodo: 'POST', body: { ...datosHallazgo, fecha_ocurrencia: '2026-02-30' } });
+        const { reporte } = await pedir('/reportes', 201, {
+            ...cuenta, metodo: 'POST', body: { ...datosHallazgo, id_usuario: admin.id_usuario, estado: 'CERRADO' }
+        });
+        assert.equal(reporte.id_usuario, perfil.id_usuario);
+        assert.equal(reporte.estado, 'PUBLICADO');
+        const ruta = `/reportes/${reporte.id_reporte}`;
+        const listado = await pedir('/reportes/mis-reportes', 200, cuenta);
+        assert.deepEqual(listado.map(item => item.id_reporte), [reporte.id_reporte]);
+        assert.equal(listado[0].ubicacion, 'Biblioteca');
+        const propio = await pedir(ruta, 200, cuenta);
+        assert.equal(propio.caracteristicas, datosHallazgo.caracteristicas);
+        await pedir(ruta, 200, { ...cuenta, metodo: 'PUT', body: { ...datosHallazgo, color: 'Rojo' } });
+        await pedir(`/reportes/${original.id_reporte}`, 403, { ...cuenta, metodo: 'PUT', body: datosHallazgo });
+        await pedir(`/reportes/${original.id_reporte}/seguimiento`, 404, cuenta);
+        await pedir('/reportes/no-numerico', 404, cuenta);
+
+        await db.query('UPDATE usuario SET estado = true WHERE id_usuario = $1', [estudiante.id_usuario]);
+        const ajeno = await pedir(ruta, 200, comoEstudiante);
+        assert.equal(ajeno.color, 'Rojo');
+        assert.ok(!('id_usuario' in ajeno));
+        assert.ok(!('caracteristicas' in ajeno));
+        const catalogo = await pedir('/reportes', 200, comoEstudiante);
+        assert.ok(!('usuario' in catalogo.find(item => item.id_reporte === reporte.id_reporte)));
+
+        await relacionado(original.id_reporte, reporte.id_reporte);
+        await db.query("UPDATE coincidencia SET estado = 'CONFIRMADA' WHERE id_reporte_encontrado = $1", [reporte.id_reporte]);
+        for (let intento = 0; intento < 2; intento++) {
+            await pedir(ruta + '/estado', 200, {
+                ...comoAdmin, metodo: 'PATCH', body: { estado: 'EN_REVISION' }
+            });
+        }
+        const seguimiento = await pedir(ruta + '/seguimiento', 200, cuenta);
+        assert.equal(seguimiento.estado, 'EN_REVISION');
+        assert.equal(seguimiento.historial.length, 1);
+        assert.equal(seguimiento.historial[0].estado_anterior, 'PUBLICADO');
+        assert.equal(seguimiento.coincidencias[0].id_reporte, original.id_reporte);
+        assert.ok(seguimiento.coincidencias[0].fecha_entrega);
     });
 });

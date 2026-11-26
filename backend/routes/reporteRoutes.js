@@ -9,6 +9,7 @@ router.get('/', verificarToken, reporteController.obtenerTodos);
 
 // Consultar mis reportes
 router.get('/mis-reportes', verificarToken, reporteController.obtenerMisReportes);
+router.get('/:id/seguimiento', verificarToken, reporteController.obtenerSeguimiento);
 
 // Consultar un reporte por ID
 router.get('/:id', verificarToken, reporteController.obtenerPorId);

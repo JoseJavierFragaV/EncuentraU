@@ -93,6 +93,24 @@
     cursor: not-allowed;
 }
 
+.login-card .login-cambiar {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    background: transparent;
+    color: #643498;
+}
+
+.login-card .login-cambiar:hover {
+    background: #f4efff;
+}
+
+.login-ayuda {
+    margin: -8px 0 15px;
+    color: #514260;
+    font-size: 0.8rem;
+}
+
 .login-error {
     color: #b42335;
     background: #fff0f1;

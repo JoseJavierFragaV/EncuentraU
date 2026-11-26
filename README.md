@@ -188,6 +188,10 @@ Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend
 
 En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
 
+### Portal estudiantil
+
+Desde la pantalla de acceso, pulsa **Crear cuenta estudiantil**. El portal permite publicar reportes de pérdida o hallazgo, buscar por nombre y tipo, consultar y editar reportes propios y actualizar el nombre del perfil. En el detalle de un reporte propio aparecen los cambios de estado y las coincidencias registradas. Los demás estudiantes pueden ver la descripción pública del objeto, mientras que las características privadas quedan disponibles para el propietario y la administración.
+
 ## Autor
 
 **José Javier Fraga**

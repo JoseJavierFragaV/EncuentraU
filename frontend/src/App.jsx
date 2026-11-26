@@ -6,6 +6,7 @@ import Ubicaciones from './pages/Ubicaciones';
 import Eventos from './pages/Eventos';
 import Usuarios from './pages/Usuarios';
 import Reportes from './pages/Reportes';
+import PortalEstudiante from './pages/PortalEstudiante';
 import './App.css';
 
 function App() {
@@ -33,6 +34,11 @@ function App() {
         setUsuario(null);
     };
 
+    const actualizarPerfil = datosUsuario => {
+        localStorage.setItem('usuario', JSON.stringify(datosUsuario));
+        setUsuario(datosUsuario);
+    };
+
     const opciones = [
         'Inicio',
         'Categorías',
@@ -48,11 +54,12 @@ function App() {
 
     if (usuario.rol !== 'ADMIN') {
         return (
-            <div className="acceso-denegado">
-                <h2>Acceso restringido</h2>
-                <p>No tienes permisos para acceder al panel.</p>
-                <button onClick={cerrarSesion}>Cerrar sesión</button>
-            </div>
+            <PortalEstudiante
+                token={token}
+                usuario={usuario}
+                onCerrarSesion={cerrarSesion}
+                onActualizarPerfil={actualizarPerfil}
+            />
         );
     }
 
