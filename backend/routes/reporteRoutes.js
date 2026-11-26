@@ -1,26 +1,25 @@
-
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 
 const reporteController = require('../controllers/reporteController');
 const { verificarToken, soloAdmin } = require('../middleware/authMiddleware');
 
 // Consultar todos los reportes
-router.get('/', reporteController.obtenerTodos);
+router.get('/', verificarToken, reporteController.obtenerTodos);
 
-// Consultar mis reportes (usuario autenticado)
+// Consultar mis reportes
 router.get('/mis-reportes', verificarToken, reporteController.obtenerMisReportes);
 
 // Consultar un reporte por ID
-router.get('/:id', reporteController.obtenerPorId);
+router.get('/:id', verificarToken, reporteController.obtenerPorId);
 
-// Crear reporte (usuario autenticado)
+// Crear reporte
 router.post('/', verificarToken, reporteController.crear);
 
-// Actualizar reporte (propietario o administrador)
+// Actualizar reporte
 router.put('/:id', verificarToken, reporteController.actualizar);
 
-// Cambiar estado (solo administrador)
+// Cambiar estado
 router.patch('/:id/estado', verificarToken, soloAdmin, reporteController.cambiarEstado);
 
 module.exports = router;

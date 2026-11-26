@@ -245,32 +245,34 @@ function Usuarios({ token }) {
                                     <td>{usuario.rol}</td>
                                     <td>
                                         <span className={usuario.estado ? 'usuario-activo' : 'usuario-inactivo'}>
-                                            {usuario.estado ? 'Activo' : 'Inactivo'}
+                                            {usuario.es_temporal ? 'Temporal' : usuario.estado ? 'Activo' : 'Inactivo'}
                                         </span>
                                     </td>
                                     <td>
-                                        <div className="acciones-usuario">
-                                            <button
-                                                className="btn-editar-usuario"
-                                                onClick={() => prepararEdicion(usuario)}
-                                            >
-                                                Editar
-                                            </button>
+                                        {usuario.es_temporal ? 'Gestionar desde Reportes' : (
+                                            <div className="acciones-usuario">
+                                                <button
+                                                    className="btn-editar-usuario"
+                                                    onClick={() => prepararEdicion(usuario)}
+                                                >
+                                                    Editar
+                                                </button>
 
-                                            <button
-                                                className={usuario.estado ? 'btn-desactivar-usuario' : 'btn-activar-usuario'}
-                                                onClick={() => cambiarEstado(usuario.id_usuario, usuario.estado)}
-                                            >
-                                                {usuario.estado ? 'Desactivar' : 'Activar'}
-                                            </button>
+                                                <button
+                                                    className={usuario.estado ? 'btn-desactivar-usuario' : 'btn-activar-usuario'}
+                                                    onClick={() => cambiarEstado(usuario.id_usuario, usuario.estado)}
+                                                >
+                                                    {usuario.estado ? 'Desactivar' : 'Activar'}
+                                                </button>
 
-                                            <button
-                                                className="btn-eliminar-usuario"
-                                                onClick={() => eliminarUsuario(usuario.id_usuario)}
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
+                                                <button
+                                                    className="btn-eliminar-usuario"
+                                                    onClick={() => eliminarUsuario(usuario.id_usuario)}
+                                                >
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

@@ -2,7 +2,7 @@
 const pool = require('../config/database');
 
 // Consultar todos los reportes
-const obtenerTodos = async () => {
+const obtenerTodos = async (esAdmin = false) => {
     const resultado = await pool.query(
         `SELECT
             r.id_reporte,
@@ -21,25 +21,34 @@ const obtenerTodos = async () => {
             r.color,
             r.fecha_ocurrencia,
             r.fecha_reporte,
-            r.estado
+            r.estado,
+            r.es_temporal,
+            ci.fecha_expiracion
          FROM reporte r
          INNER JOIN usuario u ON r.id_usuario = u.id_usuario
          INNER JOIN categoria c ON r.id_categoria = c.id_categoria
          INNER JOIN ubicacion ub ON r.id_ubicacion = ub.id_ubicacion
          LEFT JOIN evento e ON r.id_evento = e.id_evento
-         ORDER BY r.id_reporte DESC`
+         LEFT JOIN carga_inicial ci ON ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
+         WHERE NOT r.es_temporal
+            OR ($1::boolean AND ci.fecha_expiracion > statement_timestamp())
+         ORDER BY r.id_reporte DESC`,
+        [esAdmin]
     );
 
     return resultado.rows;
 };
 
 // Consultar un reporte por ID
-const obtenerPorId = async (id) => {
+const obtenerPorId = async (id, esAdmin = false) => {
     const resultado = await pool.query(
-        `SELECT *
-         FROM reporte
-         WHERE id_reporte = $1`,
-        [id]
+        `SELECT r.*, ci.fecha_expiracion
+         FROM reporte r
+         LEFT JOIN carga_inicial ci ON ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
+         WHERE r.id_reporte = $1 AND (
+             NOT r.es_temporal OR ($2::boolean AND ci.fecha_expiracion > statement_timestamp())
+         )`,
+        [id, esAdmin]
     );
 
     return resultado.rows[0];
@@ -50,7 +59,7 @@ const obtenerPorUsuario = async (idUsuario) => {
     const resultado = await pool.query(
         `SELECT *
          FROM reporte
-         WHERE id_usuario = $1
+         WHERE id_usuario = $1 AND NOT es_temporal
          ORDER BY id_reporte DESC`,
         [idUsuario]
     );
@@ -132,6 +141,12 @@ const actualizar = async (id, datos) => {
             color = $8,
             fecha_ocurrencia = $9
          WHERE id_reporte = $10
+           AND estado NOT IN ('RECUPERADO', 'CERRADO')
+           AND (NOT es_temporal OR EXISTS (
+               SELECT 1 FROM carga_inicial ci
+               WHERE ci.entidad = 'reporte' AND ci.id_registro = reporte.id_reporte
+                 AND ci.fecha_expiracion > statement_timestamp()
+           ))
          RETURNING *`,
         [
             id_categoria,
@@ -156,6 +171,11 @@ const cambiarEstado = async (id, estado) => {
         `UPDATE reporte
          SET estado = $1
          WHERE id_reporte = $2
+           AND (NOT es_temporal OR EXISTS (
+               SELECT 1 FROM carga_inicial ci
+               WHERE ci.entidad = 'reporte' AND ci.id_registro = reporte.id_reporte
+                 AND ci.fecha_expiracion > statement_timestamp()
+           ))
          RETURNING *`,
         [estado, id]
     );

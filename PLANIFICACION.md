@@ -1,0 +1,50 @@
+# EncuentraU
+
+Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyecto conserva React, Express y PostgreSQL, con Vercel, Render y Neon para el despliegue.
+
+## Fases
+
+| Fase | Estado | Alcance |
+| --- | --- | --- |
+| 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
+| 2. Carga temporal | Verificada localmente. Publicación pendiente | Aislamiento, expiración, limpieza segura, pruebas locales, tarea programada y publicación autorizada |
+| 3. Portal estudiantil | Pendiente | Registro, perfil, navegación por rol, reportes propios, búsqueda y seguimiento |
+| 4. Reportes | Pendiente | Fotografías, validaciones, filtros, paginación, formularios y detalle |
+| 5. Coincidencias | Pendiente | Puntuación explicable, recálculo y revisión |
+| 6. Recuperación | Pendiente | Validación de propiedad, entrega, estados e historial |
+| 7. Dashboard | Pendiente | Métricas y gráficos calculados en PostgreSQL |
+| 8. Diseño visual | Pendiente | Identidad, accesibilidad e interfaces adaptables |
+| 9. Seguridad y entrega | Pendiente | Pruebas, documentación, publicación y video |
+
+## Auditoría inicial del 26 de noviembre de 2026
+
+- [x] Revisar estructura, historial, cambios existentes, configuración, modelos, controladores, rutas, frontend y migración inicial. La base de Git es `8623fad` y el árbol contenía cambios locales de la carga temporal.
+- [x] Verificar que `.env` y `database/data.sql` están ignorados y no aparecen en el historial local consultado.
+- [x] Ejecutar comprobación de sintaxis del backend, compilación y lint del frontend. El lint inicial reportó ocho advertencias y cero errores.
+- [x] Comprobar que los puertos locales habituales no tenían servicios escuchando durante la auditoría. Se usará un PostgreSQL aislado con datos ficticios para las pruebas.
+- [x] Verificar los permisos de ambos roles y el ciclo completo con PostgreSQL 18.6.
+- [x] Preparar las migraciones y documentar el orden de despliegue.
+- [ ] Con autorización, probar en una rama aislada de Neon, aplicar las migraciones pendientes en producción, subir a GitHub y desplegar en Render y Vercel.
+- [ ] Configurar una tarea independiente que retire lotes vencidos durante la suspensión de Render y verificar su ejecución con el entorno publicado.
+- [ ] Verificar en internet ambos roles y los botones, y comenzar la Fase 3 al cerrar esta fase.
+
+## Hallazgos y decisiones de la Fase 2
+
+- El generador original hacía DDL durante una petición, no almacenaba vencimientos y dependía de que no hubiera relaciones al borrar.
+- Los estudiantes temporales aparecían en Usuarios para administradores, pero el gestor permitía activarlos, cambiarles la contraseña o promoverlos. Los permisos de sesión dependían del rol del JWT al emitirse.
+- PostgreSQL guarda el vencimiento y la API oculta los registros después de 24 horas. El servidor retira los vencidos al iniciar y cada minuto mientras sigue activo. Si se suspende, el borrado físico se reanuda con el próximo arranque o con una tarea externa que ejecute la función SQL.
+- Se conserva la demostración desde Reportes y Usuarios. Las pruebas y la demostración con acceso de terceros pueden usar una base independiente con el mismo código. Así se reduce el riesgo de mezclar datos mientras se conserva la experiencia.
+- Para la retirada independiente, Neon documenta disparadores programados que funcionan con cómputo suspendido, sujetos a disponibilidad en la cuenta. Render Cron es facturable y requiere autorización de gasto. [Programación en Neon](https://neon.com/docs/compute/functions/triggers/schedule) · [Cron Jobs en Render](https://render.com/docs/cronjobs)
+
+## Archivos y pruebas de la Fase 2
+
+- `database/schema.sql` y `database/migrations/001_carga_inicial.sql`–`002_expiracion_carga_inicial.sql` instalan las marcas, el vencimiento y las restricciones de aislamiento. La limpieza borra coincidencias, entregas e historial del lote en una sola transacción.
+- `backend/app.js`, las rutas, los controladores, los modelos de carga, reportes y usuarios, y `backend/middleware/authMiddleware.js` aplican los permisos actuales de cada cuenta. Las cuentas ficticias se excluyen del inicio de sesión y de las operaciones sobre usuarios.
+- `frontend/src/pages/Reportes.jsx`, `Reportes.css` y `Usuarios.jsx` conservan los botones, muestran el vencimiento e identifican registros temporales.
+- `backend/tests/cargaInicial.test.js` verificó cinco casos en una base aislada, incluida la suite principal. El listado sin token devolvió 401. La carga, limpieza, gestión de usuarios y cambio de estado con un estudiante devolvieron 403. El detalle y edición de un reporte temporal con un estudiante devolvieron 404. También se verificaron el acceso administrativo, una sola carga concurrente de 50 estudiantes y 100 reportes, la limpieza idempotente, el rechazo de relaciones mixtas, la revocación por cambio de rol o desactivación y la retirada tras reiniciar la API.
+- Se restauró el esquema anterior y se verificó que la migración 002 reconocía un lote de más de 24 horas, lo retiraba y conservaba el usuario y reporte originales ficticios.
+- Los primeros intentos de integración encontraron restricciones de red local y falta de espacio para otro clúster. Se completaron las pruebas reutilizando solo un PostgreSQL aislado. Se volvió a compilar el frontend y a revisar la sintaxis. El lint conserva ocho advertencias preexistentes.
+
+## Despliegue
+
+Los cambios de la Fase 2 están preparados localmente. La consulta pública inicial de los enlaces facilitados no respondió desde el navegador de investigación. Quedan pendientes la verificación en internet y las operaciones sobre GitHub, Render, Vercel y Neon. No se ha aplicado ninguna migración a la base de producción.

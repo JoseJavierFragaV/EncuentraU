@@ -95,6 +95,10 @@ También se incluye la carpeta de base de datos con los archivos correspondiente
 - PostgreSQL
 - Git
 
+Para una base nueva, ejecuta `psql -v ON_ERROR_STOP=1 -d encuentrau -f database/schema.sql` desde la raíz. El esquema incluye las migraciones de la carga temporal.
+
+Para una base existente, aplica los archivos pendientes de `database/migrations` en orden. Si la tabla `carga_inicial` ya existe, la migración 001 es compatible con esa instalación. Aplica la 002 una sola vez antes de desplegar el backend que consulta los vencimientos. Haz una copia y valida primero en una base aislada. La 002 se revierte por completo si detecta relaciones previas entre registros originales y temporales que requieren revisión.
+
 ### 1. Clonar el repositorio
 
 ```bash
@@ -167,6 +171,16 @@ La aplicación se encuentra desplegada y disponible públicamente.
 - **Base de datos:** Neon PostgreSQL.
 
 La conexión entre estos servicios permite utilizar la aplicación desde internet sin necesidad de ejecutar los componentes localmente.
+
+### Carga temporal de datos
+
+En el panel administrativo, **Cargar datos** crea 50 estudiantes ficticios y 100 reportes. **Limpiar datos** elimina ese lote y sus relaciones temporales. Se requiere una ubicación activa y las categorías activas Tecnología, Documentos, Accesorios, Prendas de vestir y Otros.
+
+PostgreSQL guarda el vencimiento del lote. A las 24 horas, la API deja de mostrar esos registros incluso a administradores. El backend intenta retirarlos al iniciar y cada minuto mientras está activo. Si Render se suspende, el próximo arranque retira los vencidos. La función `SELECT * FROM public.limpiar_carga_inicial(true);` permite programar esa retirada sin depender del servidor web.
+
+Para retirar físicamente los datos mientras Render está suspendido, se puede invocar la función SQL desde una tarea programada de Neon, sujeto a disponibilidad en la cuenta, o desde un Cron Job independiente de Render. `pg_cron` requiere que el cómputo de Neon siga activo. La ejecución periódica admite un retraso de hasta el intervalo programado en condiciones normales. [Tareas programadas de Neon](https://neon.com/docs/compute/functions/triggers/schedule) · [Cron Jobs de Render](https://render.com/docs/cronjobs)
+
+Para la prueba de integración, usa un clúster PostgreSQL separado en un puerto local distinto de 5432, una base de datos vacía con nombre `encuentrau_fase2_<identificador>` y el esquema instalado. Desde la raíz, ejecuta `node backend/tests/cargaInicial.test.js <puerto> <base>`. La prueba crea sus propios usuarios ficticios, inicia la API en un puerto asignado automáticamente y la detiene al finalizar.
 
 ## Autor
 

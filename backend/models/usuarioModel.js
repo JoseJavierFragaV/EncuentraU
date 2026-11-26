@@ -1,12 +1,17 @@
 
 const pool = require('../config/database');
 
+const datosUsuario = 'u.id_usuario, u.nombre, u.apellido, u.correo, u.rol, u.estado, u.fecha_creacion, u.es_temporal';
+const usuariosVisibles = `
+    FROM usuario u
+    LEFT JOIN carga_inicial ci ON ci.entidad = 'usuario' AND ci.id_registro = u.id_usuario
+    WHERE (NOT u.es_temporal OR ci.fecha_expiracion > statement_timestamp())
+`;
+
 // Consultar todos los usuarios sin mostrar contraseñas
 const obtenerTodos = async () => {
     const resultado = await pool.query(
-        `SELECT id_usuario, nombre, apellido, correo, rol, estado, fecha_creacion
-         FROM usuario
-         ORDER BY id_usuario`
+        `SELECT ${datosUsuario} ${usuariosVisibles} ORDER BY u.id_usuario`
     );
     return resultado.rows;
 };
@@ -14,9 +19,7 @@ const obtenerTodos = async () => {
 // Consultar un usuario por su ID
 const obtenerPorId = async (id) => {
     const resultado = await pool.query(
-        `SELECT id_usuario, nombre, apellido, correo, rol, estado, fecha_creacion
-         FROM usuario
-         WHERE id_usuario = $1`,
+        `SELECT ${datosUsuario} ${usuariosVisibles} AND u.id_usuario = $1`,
         [id]
     );
     return resultado.rows[0];
@@ -26,10 +29,19 @@ const obtenerPorId = async (id) => {
 const obtenerPorCorreo = async (correo) => {
     const resultado = await pool.query(
         `SELECT * FROM usuario
-         WHERE correo = $1`,
+         WHERE correo = $1 AND NOT es_temporal`,
         [correo]
     );
     return resultado.rows[0];
+};
+
+const obtenerSesionActiva = async (id) => {
+    const { rows } = await pool.query(
+        `SELECT id_usuario, correo, rol FROM usuario
+         WHERE id_usuario = $1 AND estado AND NOT es_temporal`,
+        [id]
+    );
+    return rows[0];
 };
 
 // Crear usuario
@@ -48,7 +60,7 @@ const actualizar = async (id, nombre, apellido, correo, rol) => {
     const resultado = await pool.query(
         `UPDATE usuario
          SET nombre = $1, apellido = $2, correo = $3, rol = $4
-         WHERE id_usuario = $5
+         WHERE id_usuario = $5 AND NOT es_temporal
          RETURNING id_usuario, nombre, apellido, correo, rol, estado, fecha_creacion`,
         [nombre, apellido, correo, rol, id]
     );
@@ -60,7 +72,7 @@ const actualizarContrasena = async (id, contrasena) => {
     const resultado = await pool.query(
         `UPDATE usuario
          SET contrasena = $1
-         WHERE id_usuario = $2
+         WHERE id_usuario = $2 AND NOT es_temporal
          RETURNING id_usuario`,
         [contrasena, id]
     );
@@ -72,7 +84,7 @@ const desactivar = async (id) => {
     const resultado = await pool.query(
         `UPDATE usuario
          SET estado = FALSE
-         WHERE id_usuario = $1
+         WHERE id_usuario = $1 AND NOT es_temporal
          RETURNING id_usuario, nombre, apellido, correo, rol, estado, fecha_creacion`,
         [id]
     );
@@ -84,7 +96,7 @@ const activar = async (id) => {
     const resultado = await pool.query(
         `UPDATE usuario
          SET estado = TRUE
-         WHERE id_usuario = $1
+         WHERE id_usuario = $1 AND NOT es_temporal
          RETURNING id_usuario, nombre, apellido, correo, rol, estado, fecha_creacion`,
         [id]
     );
@@ -95,7 +107,7 @@ const activar = async (id) => {
 const eliminar = async (id) => {
     const resultado = await pool.query(
         `DELETE FROM usuario
-         WHERE id_usuario = $1
+         WHERE id_usuario = $1 AND NOT es_temporal
          RETURNING id_usuario, nombre, apellido, correo, rol`,
         [id]
     );
@@ -106,6 +118,7 @@ module.exports = {
     obtenerTodos,
     obtenerPorId,
     obtenerPorCorreo,
+    obtenerSesionActiva,
     crear,
     actualizar,
     actualizarContrasena,

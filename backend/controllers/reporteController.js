@@ -4,7 +4,7 @@ const reporteModel = require('../models/reporteModel');
 // Consultar todos los reportes
 const obtenerTodos = async (req, res) => {
     try {
-        const reportes = await reporteModel.obtenerTodos();
+        const reportes = await reporteModel.obtenerTodos(req.usuario?.rol === 'ADMIN');
 
         res.json(reportes);
 
@@ -22,7 +22,7 @@ const obtenerPorId = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const reporte = await reporteModel.obtenerPorId(id);
+        const reporte = await reporteModel.obtenerPorId(id, req.usuario?.rol === 'ADMIN');
 
         if (!reporte) {
             return res.status(404).json({
@@ -155,7 +155,7 @@ const actualizar = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const reporte = await reporteModel.obtenerPorId(id);
+        const reporte = await reporteModel.obtenerPorId(id, req.usuario?.rol === 'ADMIN');
 
         if (!reporte) {
             return res.status(404).json({
@@ -211,6 +211,9 @@ const actualizar = async (req, res) => {
         }
 
         const reporteActualizado = await reporteModel.actualizar(id, req.body);
+        if (!reporteActualizado) {
+            return res.status(409).json({ mensaje: 'El reporte ya no se puede editar. Actualiza el listado.' });
+        }
 
         res.json({
             mensaje: 'Reporte actualizado correctamente',

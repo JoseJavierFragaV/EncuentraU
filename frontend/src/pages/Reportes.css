@@ -226,3 +226,49 @@
         grid-column: auto;
     }
 }
+
+/* Botones de carga y limpieza de datos */
+
+.datos-temporales-botones {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.btn-cargar-datos,
+.btn-limpiar-datos {
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-cargar-datos {
+    background: #7c3aed;
+    color: white;
+    border: 1px solid #7c3aed;
+}
+
+.btn-cargar-datos:hover {
+    background: #6d28d9;
+}
+
+.btn-limpiar-datos {
+    background: transparent;
+    color: #dc2626;
+    border: 1px solid #dc2626;
+}
+
+.btn-limpiar-datos:hover {
+    background: #fef2f2;
+}
+
+.btn-cargar-datos:disabled,
+.btn-limpiar-datos:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

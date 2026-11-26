@@ -493,3 +493,7 @@ ALTER TABLE ONLY public.reporte
 
 \unrestrict gOvAFeVNt4rsVYyjIdybVSHvm1uEDn4oMDpB2PatEVGbLQRj7Kv6YzdZAeQbzeM
 
+-- Para una instalación nueva, psql aplica estas migraciones después del esquema base.
+\ir migrations/001_carga_inicial.sql
+\ir migrations/002_expiracion_carga_inicial.sql
+

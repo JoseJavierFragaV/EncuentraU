@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
@@ -10,6 +9,8 @@ const eventoRoutes = require('./routes/eventoRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
 const authRoutes = require('./routes/authRoutes');
 const reporteRoutes = require('./routes/reporteRoutes');
+const cargaInicialRoutes = require('./routes/cargaInicialRoutes');
+const { limpiarDatos } = require('./models/cargaInicialModel');
 
 const app = express();
 
@@ -34,8 +35,7 @@ app.get('/api/prueba-db', async (req, res) => {
         console.error('Error PostgreSQL:', error);
 
         res.status(500).json({
-            mensaje: 'Error al conectar con PostgreSQL',
-            detalle: error.message
+            mensaje: 'Error al conectar con PostgreSQL'
         });
     }
 });
@@ -46,11 +46,24 @@ app.use('/api/eventos', eventoRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/reportes', reporteRoutes);
+app.use('/api/carga-inicial', cargaInicialRoutes);
 
 const PORT = process.env.PORT || 3000;
 
+const retirarDatosVencidos = async () => {
+    try {
+        await limpiarDatos(true);
+    } catch (error) {
+        console.error('Error al retirar datos temporales vencidos:', error.code || error.name);
+    }
+};
+
+let limpiezaProgramada;
 const servidor = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor EncuentraU activo en el puerto ${PORT}`);
+    console.log(`Servidor EncuentraU activo en el puerto ${servidor.address().port}`);
+    retirarDatosVencidos();
+    limpiezaProgramada = setInterval(retirarDatosVencidos, 60_000);
+    limpiezaProgramada.unref();
 });
 
 servidor.on('error', (error) => {
@@ -58,5 +71,6 @@ servidor.on('error', (error) => {
 });
 
 servidor.on('close', () => {
+    clearInterval(limpiezaProgramada);
     console.log('El servidor se ha cerrado');
 });

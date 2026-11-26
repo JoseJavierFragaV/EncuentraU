@@ -23,12 +23,14 @@ function Reportes({ token }) {
     const [mensaje, setMensaje] = useState('');
     const [error, setError] = useState('');
     const [cargando, setCargando] = useState(false);
+    const [procesandoDatos, setProcesandoDatos] = useState(false);
+    const vencimiento = reportes.find(reporte => reporte.es_temporal)?.fecha_expiracion;
 
     const cargarDatos = async () => {
         try {
             const [datosReportes, datosCategorias, datosUbicaciones, datosEventos] =
                 await Promise.all([
-                    apiRequest('/reportes'),
+                    apiRequest('/reportes', {}, token),
                     apiRequest('/categorias'),
                     apiRequest('/ubicaciones'),
                     apiRequest('/eventos')
@@ -113,7 +115,7 @@ function Reportes({ token }) {
     const prepararEdicion = async (reporte) => {
         try {
             const datos = await apiRequest(
-                `/reportes/${reporte.id_reporte}`
+                `/reportes/${reporte.id_reporte}`, {}, token
             );
 
             if (
@@ -141,6 +143,40 @@ function Reportes({ token }) {
             setError('');
         } catch (error) {
             setError(error.message);
+        }
+    };
+
+    const gestionarDatosTemporales = async (metodo) => {
+        if (procesandoDatos || cargando) return;
+
+        const confirmacion = metodo === 'POST'
+            ? '¿Deseas cargar los datos temporales?'
+            : '¿Deseas eliminar los datos temporales? Los registros originales se conservarán.';
+
+        if (!window.confirm(confirmacion)) return;
+
+        setMensaje('');
+        setError('');
+        setProcesandoDatos(true);
+
+        try {
+            const resultado = await apiRequest(
+                '/carga-inicial',
+                { method: metodo },
+                token
+            );
+
+            if (metodo === 'DELETE') {
+                limpiarFormulario();
+            }
+
+            setMensaje(resultado.mensaje);
+            await cargarDatos();
+
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setProcesandoDatos(false);
         }
     };
 
@@ -178,6 +214,33 @@ function Reportes({ token }) {
                 </div>
                 <span>{reportes.length} registros</span>
             </div>
+
+            <div className="datos-temporales-botones">
+                <button
+                    type="button"
+                    className="btn-cargar-datos"
+                    disabled={procesandoDatos || cargando}
+                    onClick={() => gestionarDatosTemporales('POST')}
+                >
+                    Cargar datos
+                </button>
+
+                <button
+                    type="button"
+                    className="btn-limpiar-datos"
+                    disabled={procesandoDatos || cargando}
+                    onClick={() => gestionarDatosTemporales('DELETE')}
+                >
+                    Limpiar datos
+                </button>
+            </div>
+            {(procesandoDatos || vencimiento) && (
+                <p aria-live="polite">
+                    {procesandoDatos ? 'Procesando datos temporales…' : (
+                        <>Los datos ficticios vencen el {new Date(vencimiento).toLocaleString('es-EC')}.</>
+                    )}
+                </p>
+            )}
 
             <div className="reporte-formulario">
                 <h3>{idEditar ? 'Editar reporte' : 'Registrar reporte'}</h3>
@@ -331,7 +394,10 @@ function Reportes({ token }) {
                             {reportes.map(reporte => (
                                 <tr key={reporte.id_reporte}>
                                     <td>{reporte.id_reporte}</td>
-                                    <td>{reporte.nombre_objeto}</td>
+                                    <td>
+                                        {reporte.nombre_objeto}
+                                        {reporte.es_temporal && <><br /><small>Dato temporal</small></>}
+                                    </td>
                                     <td>{reporte.tipo}</td>
                                     <td>{reporte.usuario}</td>
                                     <td>{reporte.categoria}</td>
