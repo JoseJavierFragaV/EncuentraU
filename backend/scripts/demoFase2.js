@@ -45,6 +45,24 @@ const reportesDemo = [
     }
 ];
 
+const crucesDemo = [
+    {
+        nombre: 'Gorra granate', categoria: 'Prendas de vestir', color: 'Granate',
+        descripcion: 'Gorra de visera curva sin logotipo. Tiene una costura blanca en el borde.',
+        perdida: ['Patio central', '2026-11-24'], hallazgo: ['Patio central', '2026-11-24']
+    },
+    {
+        nombre: 'Agenda universitaria', categoria: 'Otros', color: 'Azul',
+        descripcion: 'Agenda de tapa dura azul, con un elástico negro y esquinas redondeadas.',
+        perdida: ['Biblioteca', '2026-11-21'], hallazgo: ['Biblioteca', '2026-11-24']
+    },
+    {
+        nombre: 'Llavero metálico', categoria: 'Accesorios', color: 'Plateado',
+        descripcion: 'Aro metálico con tres llaves y una pequeña cinta de tela oscura.',
+        perdida: ['Cafetería', '2026-11-24'], hallazgo: ['Canchas deportivas', '2026-11-24']
+    }
+];
+
 function ejecutar(comando, argumentos, opciones = {}) {
     const proceso = spawn(comando, argumentos, { stdio: 'inherit', windowsHide: true, ...opciones });
     const salida = new Promise((resolve, reject) => {
@@ -113,20 +131,26 @@ async function prepararDatos(config, contrasena) {
     }
 }
 
-async function prepararCruce(api, contrasena) {
-    const solicitar = async (ruta, opciones = {}) => {
-        const respuesta = await fetch(api + ruta, opciones);
-        if (!respuesta.ok) throw new Error(`No se pudo preparar el cruce de demostración (${ruta}).`);
-        return respuesta.json();
-    };
-    const cabecera = { 'Content-Type': 'application/json' };
-    const sesion = await solicitar('/auth/login', {
-        method: 'POST', headers: cabecera, body: JSON.stringify({ correo: correoEstudiante, contrasena })
+async function solicitarDemo(api, ruta, opciones = {}) {
+    const respuesta = await fetch(api + ruta, opciones);
+    if (!respuesta.ok) throw new Error(`No se pudo preparar la demostración (${ruta}, HTTP ${respuesta.status}).`);
+    return respuesta.json();
+}
+
+function iniciarSesionDemo(api, correo, contrasena) {
+    return solicitarDemo(api, '/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, contrasena })
     });
+}
+
+async function prepararCruce(api, contrasena) {
+    const cabecera = { 'Content-Type': 'application/json' };
+    const sesion = await iniciarSesionDemo(api, correoEstudiante, contrasena);
     const ejemplo = reportesDemo.find(reporte => reporte.evento);
-    const eventos = await solicitar('/eventos');
+    const eventos = await solicitarDemo(api, '/eventos');
     const evento = eventos.find(item => item.nombre === ejemplo.evento.nombre);
-    await solicitar('/reportes', {
+    await solicitarDemo(api, '/reportes', {
         method: 'POST', headers: { ...cabecera, Authorization: `Bearer ${sesion.token}` },
         body: JSON.stringify({
             tipo: 'PERDIDO', nombre_objeto: ejemplo.nombre, color: ejemplo.color,
@@ -135,6 +159,59 @@ async function prepararCruce(api, contrasena) {
             id_evento: evento.id_evento, fecha_ocurrencia: ejemplo.evento.fecha_evento
         })
     });
+}
+
+async function prepararCrucesAdicionales(api, contrasena = claveLocal) {
+    const destino = new URL(api);
+    if (destino.protocol !== 'http:' || destino.hostname !== host || destino.pathname !== '/api') {
+        throw new Error('Los casos de demostración solo se crean en la API local.');
+    }
+    const [admin, estudiante] = await Promise.all([
+        iniciarSesionDemo(api, correoAdmin, contrasena),
+        iniciarSesionDemo(api, correoEstudiante, contrasena)
+    ]);
+    if (admin.usuario.rol !== 'ADMIN' || estudiante.usuario.rol !== 'USUARIO') {
+        throw new Error('No se reconocieron los roles de la demostración.');
+    }
+    const cabeceras = token => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
+    const [categorias, ubicaciones, perdidos, encontrados] = await Promise.all([
+        solicitarDemo(api, '/categorias'),
+        solicitarDemo(api, '/ubicaciones'),
+        solicitarDemo(api, '/reportes/mis-reportes', { headers: cabeceras(estudiante.token) }),
+        solicitarDemo(api, '/reportes/mis-reportes', { headers: cabeceras(admin.token) })
+    ]);
+    if (!encontrados.some(reporte => reporte.nombre_objeto === 'Mochila de referencia')
+        || !perdidos.some(reporte => reporte.nombre_objeto === 'Calculadora científica')) {
+        throw new Error('La base local no contiene los reportes de referencia de esta demostración.');
+    }
+
+    async function publicar(ejemplo, tipo, [lugar, fecha_ocurrencia], sesion, existentes) {
+        const anterior = existentes.find(reporte => reporte.nombre_objeto === ejemplo.nombre && reporte.tipo === tipo);
+        if (anterior) return anterior;
+        const categoria = categorias.find(item => item.nombre === ejemplo.categoria && item.estado);
+        const ubicacion = ubicaciones.find(item => item.nombre === lugar && item.estado);
+        if (!categoria || !ubicacion) throw new Error(`Falta una categoría o ubicación para ${ejemplo.nombre}.`);
+        const { reporte } = await solicitarDemo(api, '/reportes', {
+            method: 'POST', headers: cabeceras(sesion.token),
+            body: JSON.stringify({
+                tipo, nombre_objeto: ejemplo.nombre, color: ejemplo.color, descripcion: ejemplo.descripcion,
+                id_categoria: categoria.id_categoria, id_ubicacion: ubicacion.id_ubicacion, fecha_ocurrencia
+            })
+        });
+        return reporte;
+    }
+
+    const cruces = [];
+    for (const ejemplo of crucesDemo) {
+        const perdido = await publicar(ejemplo, 'PERDIDO', ejemplo.perdida, estudiante, perdidos);
+        const encontrado = await publicar(ejemplo, 'ENCONTRADO', ejemplo.hallazgo, admin, encontrados);
+        const seguimiento = await solicitarDemo(api, `/reportes/${perdido.id_reporte}/seguimiento`, {
+            headers: cabeceras(estudiante.token)
+        });
+        const coincidencia = seguimiento.coincidencias.find(item => item.id_reporte === encontrado.id_reporte);
+        cruces.push({ objeto: ejemplo.nombre, puntaje: coincidencia?.puntaje ?? null, desglose: coincidencia?.puntajes });
+    }
+    return cruces;
 }
 
 async function esperarRespuesta(url) {
@@ -191,7 +268,7 @@ async function iniciarDemo() {
             ...process.env, PORT: String(puertoAPI), ENCUENTRAU_HOST: host,
             DB_HOST: host, DB_PORT: String(puertoDB), DB_USER: 'postgres', DB_NAME: base,
             DB_PASSWORD: password, DB_SSL: 'false', JWT_SECRET: randomBytes(32).toString('hex'),
-            JWT_EXPIRES_IN: '4h', VITE_API_URL: `http://${host}:${puertoAPI}/api`
+            JWT_EXPIRES_IN: '4h', COINCIDENCIA_UMBRAL: '65', VITE_API_URL: `http://${host}:${puertoAPI}/api`
         };
         hijos.push(ejecutar(process.execPath, ['app.js'], { cwd: backend, env }));
         hijos.push(ejecutar(process.execPath, ['node_modules/vite/bin/vite.js',
@@ -199,7 +276,10 @@ async function iniciarDemo() {
         const servicios = Promise.race(hijos.map(hijo => hijo.salida));
         const url = `http://${host}:${puertoWeb}`;
         await Promise.race([Promise.all([esperarRespuesta(url), esperarRespuesta(env.VITE_API_URL + '/prueba-db')]), servicios]);
-        if (demoPortal) await prepararCruce(env.VITE_API_URL, contrasenaDemo);
+        if (demoPortal) {
+            await prepararCruce(env.VITE_API_URL, contrasenaDemo);
+            await prepararCrucesAdicionales(env.VITE_API_URL, contrasenaDemo);
+        }
         console.log(`Demostración lista en ${url}`);
         console.log(`Administrador ficticio: ${correoAdmin}`);
         if (demoPortal) console.log(`Estudiante ficticio: ${correoEstudiante}`);
@@ -229,4 +309,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { correoAdmin, correoEstudiante, claveLocal, reportesDemo };
+module.exports = { correoAdmin, correoEstudiante, claveLocal, reportesDemo, prepararCrucesAdicionales };

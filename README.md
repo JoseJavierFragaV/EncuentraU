@@ -207,6 +207,19 @@ Al crear, editar o cambiar el estado de un reporte, EncuentraU revisa los report
 
 El evento aporta cero si falta en cualquiera de los reportes. Las sugerencias se registran como pendientes y el recálculo conserva coincidencias revisadas. Los reportes existentes se cruzan al editarse o ser candidatos de un nuevo reporte.
 
+#### Casos para la presentación
+
+En la demo del portal, **Mis reportes** incluye estos casos. Abre cada reporte y despliega **Ver desglose** cuando aparezca una sugerencia.
+
+| Objeto | Características | Fecha | Ubicación | Evento | Resultado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Calculadora científica | 38 | 20 | 20 | 20 | 98, sugerida |
+| Gorra granate | 40 | 20 | 20 | 0 | 80, sugerida |
+| Agenda universitaria | 40 | 8 | 20 | 0 | 68, sugerida |
+| Llavero metálico | 40 | 20 | 0 | 0 | 60, por debajo del mínimo |
+
+Para preparar otro caso, publica un **Perdido** y un **Encontrado** con un nombre similar y fechas cercanas. Abre uno desde **Mis reportes**. Cambia una sola condición, por ejemplo la ubicación, para ver cuánto cambia el puntaje de la sugerencia pendiente.
+
 ## Autor
 
 **José Javier Fraga**
