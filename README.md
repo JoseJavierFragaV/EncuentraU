@@ -182,6 +182,12 @@ Para retirar físicamente los datos mientras Render está suspendido, se puede i
 
 Para la prueba de integración, usa un clúster PostgreSQL separado en un puerto local distinto de 5432, una base de datos vacía con nombre `encuentrau_fase2_<identificador>` y el esquema instalado. Desde la raíz, ejecuta `node backend/tests/cargaInicial.test.js <puerto> <base>`. La prueba crea sus propios usuarios ficticios, inicia la API en un puerto asignado automáticamente y la detiene al finalizar.
 
+#### Demostración local en Windows
+
+Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend/scripts/demoFase2.js` desde la raíz. Si PostgreSQL está instalado en otra carpeta, pasa la ruta de su directorio `bin` como argumento. El lanzador crea una base descartable y muestra en la terminal la URL y el acceso ficticio de esa sesión. Todos los servicios escuchan en el equipo local. Usa **Ctrl+C** para detenerlos.
+
+En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
+
 ## Autor
 
 **José Javier Fraga**

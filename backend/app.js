@@ -59,7 +59,7 @@ const retirarDatosVencidos = async () => {
 };
 
 let limpiezaProgramada;
-const servidor = app.listen(PORT, '0.0.0.0', () => {
+const servidor = app.listen(PORT, process.env.ENCUENTRAU_HOST || '0.0.0.0', () => {
     console.log(`Servidor EncuentraU activo en el puerto ${servidor.address().port}`);
     retirarDatosVencidos();
     limpiezaProgramada = setInterval(retirarDatosVencidos, 60_000);

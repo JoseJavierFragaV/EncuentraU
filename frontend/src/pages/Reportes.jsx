@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 import './Reportes.css';
 
@@ -26,7 +26,7 @@ function Reportes({ token }) {
     const [procesandoDatos, setProcesandoDatos] = useState(false);
     const vencimiento = reportes.find(reporte => reporte.es_temporal)?.fecha_expiracion;
 
-    const cargarDatos = async () => {
+    const cargarDatos = useCallback(async () => {
         try {
             const [datosReportes, datosCategorias, datosUbicaciones, datosEventos] =
                 await Promise.all([
@@ -43,11 +43,18 @@ function Reportes({ token }) {
         } catch (error) {
             setError(error.message);
         }
-    };
+    }, [token]);
 
     useEffect(() => {
         cargarDatos();
-    }, []);
+    }, [cargarDatos]);
+
+    useEffect(() => {
+        if (!vencimiento) return;
+        const espera = Math.max(0, Date.parse(vencimiento) - Date.now()) + 1000;
+        const recarga = window.setTimeout(cargarDatos, espera);
+        return () => window.clearTimeout(recarga);
+    }, [cargarDatos, vencimiento]);
 
     const limpiarFormulario = () => {
         setIdEditar(null);
@@ -212,7 +219,7 @@ function Reportes({ token }) {
                     <h2>Gestión de reportes</h2>
                     <p>Administra los objetos perdidos y encontrados.</p>
                 </div>
-                <span>{reportes.length} registros</span>
+                <span>{reportes.length} {reportes.length === 1 ? 'registro' : 'registros'}</span>
             </div>
 
             <div className="datos-temporales-botones">
@@ -237,7 +244,11 @@ function Reportes({ token }) {
             {(procesandoDatos || vencimiento) && (
                 <p aria-live="polite">
                     {procesandoDatos ? 'Procesando datos temporales…' : (
-                        <>Los datos ficticios vencen el {new Date(vencimiento).toLocaleString('es-EC')}.</>
+                        <>Los datos ficticios vencen el{' '}
+                            <time dateTime={vencimiento}>
+                                {new Date(vencimiento).toLocaleString('es-EC', { hour12: false })}
+                            </time>.
+                        </>
                     )}
                 </p>
             )}
