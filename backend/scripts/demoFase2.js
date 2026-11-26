@@ -14,7 +14,9 @@ const frontend = path.join(raiz, 'frontend');
 const host = '127.0.0.1';
 const base = 'encuentrau_demo';
 const correo = 'admin.demo@example.com';
-const pgBin = process.argv[2] || 'C:/Program Files/PostgreSQL/18/bin';
+const argumentos = process.argv.slice(2);
+const demoPortal = argumentos.includes('--portal');
+const pgBin = argumentos.find(argumento => argumento !== '--portal') || 'C:/Program Files/PostgreSQL/18/bin';
 
 function ejecutar(comando, argumentos, opciones = {}) {
     const proceso = spawn(comando, argumentos, { stdio: 'inherit', windowsHide: true, ...opciones });
@@ -61,6 +63,17 @@ async function prepararDatos(config, contrasena) {
             VALUES ($1, 3, 1, 'PERDIDO', 'Mochila de referencia',
                 'Reporte ficticio de referencia que permanece al limpiar el lote.', CURRENT_DATE)
         `, [admin.id_usuario]);
+        if (demoPortal) {
+            await pool.query(`
+                INSERT INTO reporte (id_usuario, id_categoria, id_ubicacion, tipo,
+                    nombre_objeto, descripcion, color, fecha_ocurrencia)
+                VALUES
+                    ($1, 1, 1, 'ENCONTRADO', 'Calculadora científica', 'Encontrada en una mesa de la biblioteca.', 'Negro', CURRENT_DATE),
+                    ($1, 3, 2, 'PERDIDO', 'Estuche azul', 'Extraviado cerca de la entrada del auditorio.', 'Azul', CURRENT_DATE),
+                    ($1, 3, 1, 'ENCONTRADO', 'Botella térmica verde', 'Encontrada junto a la zona de lectura.', 'Verde', CURRENT_DATE),
+                    ($1, 1, 2, 'PERDIDO', 'Audífonos inalámbricos', 'Vistos por última vez al salir del auditorio.', 'Blanco', CURRENT_DATE)
+            `, [admin.id_usuario]);
+        }
     } finally {
         await pool.end();
     }

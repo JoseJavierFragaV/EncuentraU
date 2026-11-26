@@ -241,6 +241,7 @@ function Reportes({ token }) {
                     Limpiar datos
                 </button>
             </div>
+            <p>Los reportes de esta carga solo se muestran al personal administrador.</p>
             {(procesandoDatos || vencimiento) && (
                 <p aria-live="polite">
                     {procesandoDatos ? 'Procesando datos temporales…' : (
