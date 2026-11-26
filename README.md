@@ -188,7 +188,7 @@ Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend
 
 En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
 
-Para probar la búsqueda estudiantil, ejecuta `node backend/scripts/iniciarEncuentraU.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@aula.test`, ubicaciones y eventos de ejemplo, y una coincidencia de **Calculadora científica** vinculada a **Feria universitaria** en **Biblioteca**. Abre **Mis reportes**, selecciona la calculadora y despliega **Ver desglose**. El acceso administrativo de ambas variantes es `admin@aula.test`. La terminal muestra la clave local. El lote de **Cargar datos** sigue reservado a administración.
+Para probar la búsqueda estudiantil, ejecuta `node backend/scripts/iniciarEncuentraU.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@encuentrau.ec`, ubicaciones y eventos de ejemplo, y una coincidencia de **Calculadora científica** vinculada a **Feria universitaria** en **Biblioteca**. Abre **Mis reportes**, selecciona la calculadora y despliega **Ver desglose**. El acceso administrativo de ambas variantes es `admin@encuentrau.ec`. La terminal muestra la clave local. El lote de **Cargar datos** sigue reservado a administración.
 
 ### Portal estudiantil
 
