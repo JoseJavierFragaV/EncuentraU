@@ -32,6 +32,13 @@ const objetos = [
     ['Sudadera Puma', 'Azul', 'Sudadera con capucha', 'Prendas de vestir']
 ];
 
+const referencias = [
+    'junto a la entrada principal',
+    'cerca del pasillo de acceso',
+    'en el área de espera',
+    'junto a la salida'
+];
+
 const normalizar = texto => texto
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -121,6 +128,11 @@ const cargarDatos = async () => {
             ];
 
             const tipo = i < 60 ? 'PERDIDO' : 'ENCONTRADO';
+            const referencia = referencias[i % referencias.length];
+            const hora = `${8 + i % 10}:${i % 2 === 0 ? '15' : '45'}`;
+            const descripcion = tipo === 'PERDIDO'
+                ? `Vi el objeto por última vez en ${ubicacion.nombre}, ${referencia}, alrededor de las ${hora}. Volví al mismo punto más tarde y ya no estaba.`
+                : `Encontré el objeto en ${ubicacion.nombre}, ${referencia}, alrededor de las ${hora}. Lo recogí al ver que llevaba un rato en el lugar sin que nadie lo reclamara.`;
 
             const fecha = new Date();
             fecha.setDate(fecha.getDate() - (i % 30));
@@ -150,9 +162,7 @@ const cargarDatos = async () => {
                 ubicacion.id_ubicacion,
                 tipo,
                 objeto[0],
-                tipo === 'PERDIDO'
-                    ? `Objeto extraviado en ${ubicacion.nombre}`
-                    : `Objeto localizado en ${ubicacion.nombre}`,
+                descripcion,
                 objeto[2],
                 objeto[1],
                 fecha.toISOString().slice(0, 10)

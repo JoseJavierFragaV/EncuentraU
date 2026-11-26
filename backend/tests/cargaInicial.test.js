@@ -151,6 +151,8 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.equal(todos.length, 102);
         assert.equal(temporales.filter(reporte => reporte.tipo === 'PERDIDO').length, 60);
         assert.equal(temporales.filter(reporte => reporte.tipo === 'ENCONTRADO').length, 40);
+        assert.ok(temporales.every(reporte => reporte.descripcion.includes(reporte.ubicacion)
+            && /\d{1,2}:\d{2}/.test(reporte.descripcion)));
         temporal = temporales.find(reporte => reporte.tipo === 'PERDIDO');
         encontrado = temporales.find(reporte => reporte.tipo === 'ENCONTRADO');
 

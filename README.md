@@ -188,7 +188,7 @@ Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend
 
 En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
 
-Para demostrar la búsqueda estudiantil, ejecuta `node backend/scripts/demoFase2.js --portal` y crea una cuenta desde la pantalla de acceso. Esta variante crea ejemplos ficticios visibles en el catálogo estudiantil, como **Calculadora científica** y **Botella térmica verde**. El lote de **Cargar datos** sigue reservado a administración.
+Para demostrar la búsqueda estudiantil, ejecuta `node backend/scripts/demoFase2.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@demo.test` y ejemplos visibles en el catálogo, como **Calculadora científica** y **Botella térmica verde**. El acceso administrativo de ambas variantes es `admin@demo.test`. La terminal muestra la clave de la demo local. El lote de **Cargar datos** sigue reservado a administración.
 
 ### Portal estudiantil
 

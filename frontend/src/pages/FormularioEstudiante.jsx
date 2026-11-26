@@ -91,8 +91,11 @@ export default function FormularioEstudiante({ token, tipoInicial = 'PERDIDO', r
                         <label htmlFor="estudiante-descripcion">Descripción pública</label>
                         <textarea id="estudiante-descripcion" name="descripcion" required maxLength={2000} rows={3}
                             defaultValue={reporte?.descripcion}
+                            placeholder="Ej. Lo vi por última vez en la biblioteca, junto a las mesas de la entrada, cerca de las 10:30."
                             aria-describedby="estudiante-ayuda-descripcion" />
-                        <small id="estudiante-ayuda-descripcion">Evita incluir nombres, correos, teléfonos o documentos personales.</small>
+                        <small id="estudiante-ayuda-descripcion">
+                            Indica el lugar exacto, una referencia cercana y la hora aproximada, si la recuerdas. Evita incluir datos personales.
+                        </small>
                     </div>
                     <div className="estudiante-campo-ancho estudiante-con-ayuda">
                         <label htmlFor="estudiante-caracteristicas">Características privadas (opcional)</label>

@@ -65,5 +65,6 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Verificar en PostgreSQL el registro, el perfil, el aislamiento de datos, los permisos, el historial y la consulta de una coincidencia confirmada de prueba. Pasaron las seis pruebas de la suite ampliada, incluidas las comprobaciones de la Fase 2.
 - [x] Verificar en un navegador el registro, la publicación de un hallazgo, su seguimiento, la búsqueda y la actualización del perfil. El inicio se apiló correctamente a 390 píxeles, sin desplazamiento horizontal.
 - [x] Agregar cuatro ejemplos de búsqueda en la demo estudiantil y comprobar su visibilidad con una sesión `USUARIO`. El lanzador ofrece la variante `--portal` y el panel administrativo indica que su lote temporal solo se muestra a administración.
+- [x] Ampliar las descripciones ficticias con referencias y horas aproximadas, y orientar la escritura de reportes. Simplificar y verificar los accesos de demostración en las dos bases locales aisladas.
 - [ ] Las coincidencias automáticas se implementarán en la Fase 5. La validación de propiedad y el flujo completo de entrega corresponden a la Fase 6.
 - [ ] Revisar la exposición del registro público antes de habilitarlo en producción, en particular verificación de correo y límites de solicitudes.

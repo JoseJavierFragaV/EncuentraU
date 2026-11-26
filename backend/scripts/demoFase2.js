@@ -13,10 +13,35 @@ const backend = path.join(raiz, 'backend');
 const frontend = path.join(raiz, 'frontend');
 const host = '127.0.0.1';
 const base = 'encuentrau_demo';
-const correo = 'admin.demo@example.com';
+const correoAdmin = 'admin@demo.test';
+const correoEstudiante = 'alumno@demo.test';
+const claveLocal = 'Demo1234';
 const argumentos = process.argv.slice(2);
 const demoPortal = argumentos.includes('--portal');
 const pgBin = argumentos.find(argumento => argumento !== '--portal') || 'C:/Program Files/PostgreSQL/18/bin';
+
+const reportesDemo = [
+    {
+        nombre: 'Mochila de referencia', tipo: 'PERDIDO', categoria: 3, ubicacion: 1, color: null,
+        descripcion: 'Vi la mochila por última vez en la biblioteca, debajo de la segunda mesa junto a los ventanales de la planta baja. Salí cerca de las 10:30 y, cuando regresé al terminar la clase, la mesa estaba vacía.'
+    },
+    {
+        nombre: 'Calculadora científica', tipo: 'ENCONTRADO', categoria: 1, ubicacion: 1, color: 'Negro',
+        descripcion: 'Encontré una calculadora en la biblioteca cerca de las 11:15. Estaba sobre la mesa larga que queda frente al mostrador de préstamos, en el extremo más cercano a la entrada.'
+    },
+    {
+        nombre: 'Estuche azul', tipo: 'PERDIDO', categoria: 3, ubicacion: 2, color: 'Azul',
+        descripcion: 'Vi el estuche por última vez al terminar una charla en el auditorio, cerca de las 12:45. Creo que quedó en la tercera fila del lado izquierdo, entre el asiento y el pasillo de salida.'
+    },
+    {
+        nombre: 'Botella térmica verde', tipo: 'ENCONTRADO', categoria: 3, ubicacion: 1, color: 'Verde',
+        descripcion: 'Encontré la botella cerca de las 14:15 en la sala de lectura de la biblioteca. Estaba en el suelo, al lado del primer sillón junto al ventanal, y la recogí cuando quedó libre el lugar.'
+    },
+    {
+        nombre: 'Audífonos inalámbricos', tipo: 'PERDIDO', categoria: 1, ubicacion: 2, color: 'Blanco',
+        descripcion: 'Probablemente dejé los audífonos cerca de las 16:20 en la banca que está a la derecha de la salida del auditorio. Los usé mientras esperaba afuera y me di cuenta de que faltaban al llegar al estacionamiento.'
+    }
+];
 
 function ejecutar(comando, argumentos, opciones = {}) {
     const proceso = spawn(comando, argumentos, { stdio: 'inherit', windowsHide: true, ...opciones });
@@ -51,28 +76,26 @@ async function prepararDatos(config, contrasena) {
             INSERT INTO usuario (nombre, apellido, correo, contrasena, rol)
             VALUES ('Valentina', 'Demostración', $1, $2, 'ADMIN')
             RETURNING id_usuario
-        `, [correo, hash]);
+        `, [correoAdmin, hash]);
+        if (demoPortal) {
+            await pool.query(`
+                INSERT INTO usuario (nombre, apellido, correo, contrasena, rol)
+                VALUES ('Camila', 'Demostración', $1, $2, 'USUARIO')
+            `, [correoEstudiante, hash]);
+        }
         await pool.query(`
             INSERT INTO categoria (nombre)
             VALUES ('Tecnología'), ('Documentos'), ('Accesorios'), ('Prendas de vestir'), ('Otros');
             INSERT INTO ubicacion (nombre) VALUES ('Biblioteca'), ('Auditorio');
         `);
-        await pool.query(`
-            INSERT INTO reporte (id_usuario, id_categoria, id_ubicacion, tipo,
-                nombre_objeto, descripcion, fecha_ocurrencia)
-            VALUES ($1, 3, 1, 'PERDIDO', 'Mochila de referencia',
-                'Reporte ficticio de referencia que permanece al limpiar el lote.', CURRENT_DATE)
-        `, [admin.id_usuario]);
-        if (demoPortal) {
+        const ejemplos = demoPortal ? reportesDemo : reportesDemo.slice(0, 1);
+        for (const reporte of ejemplos) {
             await pool.query(`
                 INSERT INTO reporte (id_usuario, id_categoria, id_ubicacion, tipo,
                     nombre_objeto, descripcion, color, fecha_ocurrencia)
-                VALUES
-                    ($1, 1, 1, 'ENCONTRADO', 'Calculadora científica', 'Encontrada en una mesa de la biblioteca.', 'Negro', CURRENT_DATE),
-                    ($1, 3, 2, 'PERDIDO', 'Estuche azul', 'Extraviado cerca de la entrada del auditorio.', 'Azul', CURRENT_DATE),
-                    ($1, 3, 1, 'ENCONTRADO', 'Botella térmica verde', 'Encontrada junto a la zona de lectura.', 'Verde', CURRENT_DATE),
-                    ($1, 1, 2, 'PERDIDO', 'Audífonos inalámbricos', 'Vistos por última vez al salir del auditorio.', 'Blanco', CURRENT_DATE)
-            `, [admin.id_usuario]);
+                VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE)
+            `, [admin.id_usuario, reporte.categoria, reporte.ubicacion, reporte.tipo,
+                reporte.nombre, reporte.descripcion, reporte.color]);
         }
     } finally {
         await pool.end();
@@ -101,7 +124,7 @@ async function iniciarDemo() {
     const puertoAPI = await puertoLocal();
     const puertoWeb = await puertoLocal();
     const password = randomBytes(24).toString('hex');
-    const contrasenaDemo = process.env.ENCUENTRAU_DEMO_PASSWORD || randomBytes(12).toString('base64url');
+    const contrasenaDemo = process.env.ENCUENTRAU_DEMO_PASSWORD || claveLocal;
     const credencial = path.join(carpeta, 'clave-inicial');
     const pg = (programa, args, opciones) => ejecutar(path.join(pgBin, programa + '.exe'), args, opciones).salida;
     const conexion = ['-X', '-w', '-h', host, '-p', String(puertoDB), '-U', 'postgres',
@@ -142,7 +165,8 @@ async function iniciarDemo() {
         const url = `http://${host}:${puertoWeb}`;
         await Promise.race([Promise.all([esperarRespuesta(url), esperarRespuesta(env.VITE_API_URL + '/prueba-db')]), servicios]);
         console.log(`Demostración lista en ${url}`);
-        console.log(`Usuario ficticio: ${correo}`);
+        console.log(`Administrador ficticio: ${correoAdmin}`);
+        if (demoPortal) console.log(`Estudiante ficticio: ${correoEstudiante}`);
         if (!process.env.ENCUENTRAU_DEMO_PASSWORD) console.log(`Clave local de esta sesión: ${contrasenaDemo}`);
         console.log('Presiona Ctrl+C para detener la demostración.');
         await Promise.race([interrupcion, servicios]);
@@ -162,7 +186,11 @@ async function iniciarDemo() {
     }
 }
 
-iniciarDemo().catch(error => {
-    console.error(error.message);
-    process.exitCode = 1;
-});
+if (require.main === module) {
+    iniciarDemo().catch(error => {
+        console.error(error.message);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { correoAdmin, correoEstudiante, claveLocal, reportesDemo };
