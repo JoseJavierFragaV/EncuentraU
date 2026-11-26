@@ -182,13 +182,13 @@ Para retirar físicamente los datos mientras Render está suspendido, se puede i
 
 Para la prueba de integración, usa un clúster PostgreSQL separado en un puerto local distinto de 5432, una base de datos vacía con nombre `encuentrau_fase2_<identificador>` y el esquema instalado. Desde la raíz, ejecuta `node backend/tests/cargaInicial.test.js <puerto> <base>`. La prueba crea sus propios usuarios ficticios, inicia la API en un puerto asignado automáticamente y la detiene al finalizar.
 
-#### Demostración local en Windows
+#### Iniciar EncuentraU en Windows
 
-Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend/scripts/demoFase2.js` desde la raíz. Si PostgreSQL está instalado en otra carpeta, pasa la ruta de su directorio `bin` como argumento. El lanzador crea una base descartable y muestra en la terminal la URL y el acceso ficticio de esa sesión. Todos los servicios escuchan en el equipo local. Usa **Ctrl+C** para detenerlos.
+Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend/scripts/iniciarEncuentraU.js` desde la raíz. Si PostgreSQL está instalado en otra carpeta, pasa la ruta de su directorio `bin` como argumento. El lanzador crea una base descartable y muestra en la terminal la URL y el acceso ficticio de esa sesión. Todos los servicios escuchan en el equipo local. Usa **Ctrl+C** para detenerlos.
 
 En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
 
-Para demostrar la búsqueda estudiantil, ejecuta `node backend/scripts/demoFase2.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@demo.test`, ubicaciones y eventos de ejemplo, y una coincidencia de **Calculadora científica** vinculada a **Feria universitaria** en **Biblioteca**. Abre **Mis reportes**, selecciona la calculadora y despliega **Ver desglose**. El acceso administrativo de ambas variantes es `admin@demo.test`. La terminal muestra la clave de la demo local. El lote de **Cargar datos** sigue reservado a administración.
+Para probar la búsqueda estudiantil, ejecuta `node backend/scripts/iniciarEncuentraU.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@aula.test`, ubicaciones y eventos de ejemplo, y una coincidencia de **Calculadora científica** vinculada a **Feria universitaria** en **Biblioteca**. Abre **Mis reportes**, selecciona la calculadora y despliega **Ver desglose**. El acceso administrativo de ambas variantes es `admin@aula.test`. La terminal muestra la clave local. El lote de **Cargar datos** sigue reservado a administración.
 
 ### Portal estudiantil
 
@@ -209,7 +209,7 @@ El evento aporta cero si falta en cualquiera de los reportes. Las sugerencias se
 
 #### Casos para la presentación
 
-En la demo del portal, **Mis reportes** incluye estos casos. Abre cada reporte y despliega **Ver desglose** cuando aparezca una sugerencia.
+En el portal local, **Mis reportes** incluye estos casos. Abre cada reporte y despliega **Ver desglose** cuando aparezca una sugerencia.
 
 | Objeto | Características | Fecha | Ubicación | Evento | Resultado |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -226,7 +226,7 @@ Para preparar otro caso, publica un **Perdido** y un **Encontrado** con un nombr
 
 Proyecto académico desarrollado como parte de la asignatura de desarrollo web, aplicando los conocimientos de arquitectura MVC, operaciones CRUD, autenticación, conexión a bases de datos y despliegue de aplicaciones web.
 
-## Video de demostración
+## Video de presentación
 
 En el siguiente enlace se presenta el funcionamiento general de EncuentraU, incluyendo el inicio de sesión, los módulos administrativos, las operaciones CRUD, la seguridad y el despliegue del sistema.
 

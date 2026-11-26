@@ -7,28 +7,28 @@ const path = require('node:path');
 const { setTimeout: esperar } = require('node:timers/promises');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
-const { ubicacionesDemo, eventosDemo } = require('./catalogosDemo');
+const { ubicacionesEjemplo, eventosEjemplo } = require('./catalogosEjemplo');
 
 const raiz = path.resolve(__dirname, '../..');
 const backend = path.join(raiz, 'backend');
 const frontend = path.join(raiz, 'frontend');
 const host = '127.0.0.1';
-const base = 'encuentrau_demo';
-const correoAdmin = 'admin@demo.test';
-const correoEstudiante = 'alumno@demo.test';
-const claveLocal = 'Demo1234';
+const base = 'encuentrau_local';
+const correoAdmin = 'admin@aula.test';
+const correoEstudiante = 'alumno@aula.test';
+const claveLocal = 'Aula1234';
 const argumentos = process.argv.slice(2);
-const demoPortal = argumentos.includes('--portal');
+const conPortal = argumentos.includes('--portal');
 const pgBin = argumentos.find(argumento => argumento !== '--portal') || 'C:/Program Files/PostgreSQL/18/bin';
 
-const reportesDemo = [
+const reportesEjemplo = [
     {
         nombre: 'Mochila de referencia', tipo: 'PERDIDO', categoria: 3, ubicacion: 1, color: null,
         descripcion: 'Vi la mochila por última vez en la biblioteca, debajo de la segunda mesa junto a los ventanales de la planta baja. Salí cerca de las 10:30 y, cuando regresé al terminar la clase, la mesa estaba vacía.'
     },
     {
         nombre: 'Calculadora científica', tipo: 'ENCONTRADO', categoria: 1, ubicacion: 1, color: 'Negro',
-        evento: eventosDemo[0],
+        evento: eventosEjemplo[0],
         descripcion: 'Encontré una calculadora en la biblioteca cerca de las 11:15. Estaba sobre la mesa larga que queda frente al mostrador de préstamos, en el extremo más cercano a la entrada.'
     },
     {
@@ -45,7 +45,7 @@ const reportesDemo = [
     }
 ];
 
-const crucesDemo = [
+const crucesEjemplo = [
     {
         nombre: 'Gorra granate', categoria: 'Prendas de vestir', color: 'Granate',
         descripcion: 'Gorra de visera curva sin logotipo. Tiene una costura blanca en el borde.',
@@ -94,13 +94,13 @@ async function prepararDatos(config, contrasena) {
         const hash = await bcrypt.hash(contrasena, 10);
         const { rows: [admin] } = await pool.query(`
             INSERT INTO usuario (nombre, apellido, correo, contrasena, rol)
-            VALUES ('Valentina', 'Demostración', $1, $2, 'ADMIN')
+            VALUES ('Valentina', 'Vega', $1, $2, 'ADMIN')
             RETURNING id_usuario
         `, [correoAdmin, hash]);
-        if (demoPortal) {
+        if (conPortal) {
             await pool.query(`
                 INSERT INTO usuario (nombre, apellido, correo, contrasena, rol)
-                VALUES ('Camila', 'Demostración', $1, $2, 'USUARIO')
+                VALUES ('Camila', 'Castro', $1, $2, 'USUARIO')
             `, [correoEstudiante, hash]);
         }
         await pool.query(`
@@ -109,13 +109,13 @@ async function prepararDatos(config, contrasena) {
         `);
         await pool.query(
             'INSERT INTO ubicacion (nombre) SELECT nombre FROM unnest($1::text[]) AS nombres(nombre)',
-            [ubicacionesDemo]
+            [ubicacionesEjemplo]
         );
         await pool.query(`
             INSERT INTO evento (nombre, fecha_evento)
             SELECT nombre, fecha_evento FROM jsonb_to_recordset($1::jsonb) AS eventos(nombre text, fecha_evento date)
-        `, [JSON.stringify(eventosDemo)]);
-        const ejemplos = demoPortal ? reportesDemo : reportesDemo.slice(0, 1);
+        `, [JSON.stringify(eventosEjemplo)]);
+        const ejemplos = conPortal ? reportesEjemplo : reportesEjemplo.slice(0, 1);
         for (const reporte of ejemplos) {
             await pool.query(`
                 INSERT INTO reporte (id_usuario, id_categoria, id_ubicacion, tipo,
@@ -131,14 +131,14 @@ async function prepararDatos(config, contrasena) {
     }
 }
 
-async function solicitarDemo(api, ruta, opciones = {}) {
+async function solicitar(api, ruta, opciones = {}) {
     const respuesta = await fetch(api + ruta, opciones);
-    if (!respuesta.ok) throw new Error(`No se pudo preparar la demostración (${ruta}, HTTP ${respuesta.status}).`);
+    if (!respuesta.ok) throw new Error(`No se pudo preparar la sesión local (${ruta}, HTTP ${respuesta.status}).`);
     return respuesta.json();
 }
 
-function iniciarSesionDemo(api, correo, contrasena) {
-    return solicitarDemo(api, '/auth/login', {
+function iniciarSesionLocal(api, correo, contrasena) {
+    return solicitar(api, '/auth/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, contrasena })
     });
@@ -146,11 +146,11 @@ function iniciarSesionDemo(api, correo, contrasena) {
 
 async function prepararCruce(api, contrasena) {
     const cabecera = { 'Content-Type': 'application/json' };
-    const sesion = await iniciarSesionDemo(api, correoEstudiante, contrasena);
-    const ejemplo = reportesDemo.find(reporte => reporte.evento);
-    const eventos = await solicitarDemo(api, '/eventos');
+    const sesion = await iniciarSesionLocal(api, correoEstudiante, contrasena);
+    const ejemplo = reportesEjemplo.find(reporte => reporte.evento);
+    const eventos = await solicitar(api, '/eventos');
     const evento = eventos.find(item => item.nombre === ejemplo.evento.nombre);
-    await solicitarDemo(api, '/reportes', {
+    await solicitar(api, '/reportes', {
         method: 'POST', headers: { ...cabecera, Authorization: `Bearer ${sesion.token}` },
         body: JSON.stringify({
             tipo: 'PERDIDO', nombre_objeto: ejemplo.nombre, color: ejemplo.color,
@@ -164,25 +164,25 @@ async function prepararCruce(api, contrasena) {
 async function prepararCrucesAdicionales(api, contrasena = claveLocal) {
     const destino = new URL(api);
     if (destino.protocol !== 'http:' || destino.hostname !== host || destino.pathname !== '/api') {
-        throw new Error('Los casos de demostración solo se crean en la API local.');
+        throw new Error('Los ejemplos solo se crean en la API local.');
     }
     const [admin, estudiante] = await Promise.all([
-        iniciarSesionDemo(api, correoAdmin, contrasena),
-        iniciarSesionDemo(api, correoEstudiante, contrasena)
+        iniciarSesionLocal(api, correoAdmin, contrasena),
+        iniciarSesionLocal(api, correoEstudiante, contrasena)
     ]);
     if (admin.usuario.rol !== 'ADMIN' || estudiante.usuario.rol !== 'USUARIO') {
-        throw new Error('No se reconocieron los roles de la demostración.');
+        throw new Error('No se reconocieron los roles de esta sesión.');
     }
     const cabeceras = token => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
     const [categorias, ubicaciones, perdidos, encontrados] = await Promise.all([
-        solicitarDemo(api, '/categorias'),
-        solicitarDemo(api, '/ubicaciones'),
-        solicitarDemo(api, '/reportes/mis-reportes', { headers: cabeceras(estudiante.token) }),
-        solicitarDemo(api, '/reportes/mis-reportes', { headers: cabeceras(admin.token) })
+        solicitar(api, '/categorias'),
+        solicitar(api, '/ubicaciones'),
+        solicitar(api, '/reportes/mis-reportes', { headers: cabeceras(estudiante.token) }),
+        solicitar(api, '/reportes/mis-reportes', { headers: cabeceras(admin.token) })
     ]);
     if (!encontrados.some(reporte => reporte.nombre_objeto === 'Mochila de referencia')
         || !perdidos.some(reporte => reporte.nombre_objeto === 'Calculadora científica')) {
-        throw new Error('La base local no contiene los reportes de referencia de esta demostración.');
+        throw new Error('La base local no contiene los reportes de referencia de esta sesión.');
     }
 
     async function publicar(ejemplo, tipo, [lugar, fecha_ocurrencia], sesion, existentes) {
@@ -191,7 +191,7 @@ async function prepararCrucesAdicionales(api, contrasena = claveLocal) {
         const categoria = categorias.find(item => item.nombre === ejemplo.categoria && item.estado);
         const ubicacion = ubicaciones.find(item => item.nombre === lugar && item.estado);
         if (!categoria || !ubicacion) throw new Error(`Falta una categoría o ubicación para ${ejemplo.nombre}.`);
-        const { reporte } = await solicitarDemo(api, '/reportes', {
+        const { reporte } = await solicitar(api, '/reportes', {
             method: 'POST', headers: cabeceras(sesion.token),
             body: JSON.stringify({
                 tipo, nombre_objeto: ejemplo.nombre, color: ejemplo.color, descripcion: ejemplo.descripcion,
@@ -202,10 +202,10 @@ async function prepararCrucesAdicionales(api, contrasena = claveLocal) {
     }
 
     const cruces = [];
-    for (const ejemplo of crucesDemo) {
+    for (const ejemplo of crucesEjemplo) {
         const perdido = await publicar(ejemplo, 'PERDIDO', ejemplo.perdida, estudiante, perdidos);
         const encontrado = await publicar(ejemplo, 'ENCONTRADO', ejemplo.hallazgo, admin, encontrados);
-        const seguimiento = await solicitarDemo(api, `/reportes/${perdido.id_reporte}/seguimiento`, {
+        const seguimiento = await solicitar(api, `/reportes/${perdido.id_reporte}/seguimiento`, {
             headers: cabeceras(estudiante.token)
         });
         const coincidencia = seguimiento.coincidencias.find(item => item.id_reporte === encontrado.id_reporte);
@@ -228,15 +228,15 @@ async function esperarRespuesta(url) {
     throw new Error(`El servicio no respondió en ${url}.`);
 }
 
-async function iniciarDemo() {
+async function iniciarEncuentraU() {
     const temporal = await realpath(tmpdir());
-    const carpeta = await mkdtemp(path.join(temporal, 'encuentrau-demo-'));
+    const carpeta = await mkdtemp(path.join(temporal, 'encuentrau-local-'));
     const cluster = path.join(carpeta, 'postgres');
     const puertoDB = await puertoLocal();
     const puertoAPI = await puertoLocal();
     const puertoWeb = await puertoLocal();
     const password = randomBytes(24).toString('hex');
-    const contrasenaDemo = process.env.ENCUENTRAU_DEMO_PASSWORD || claveLocal;
+    const contrasenaLocal = process.env.ENCUENTRAU_CLAVE_LOCAL || claveLocal;
     const credencial = path.join(carpeta, 'clave-inicial');
     const pg = (programa, args, opciones) => ejecutar(path.join(pgBin, programa + '.exe'), args, opciones).salida;
     const conexion = ['-X', '-w', '-h', host, '-p', String(puertoDB), '-U', 'postgres',
@@ -262,7 +262,7 @@ async function iniciarDemo() {
         postgresActivo = true;
         await pg('psql', [...conexion, '-d', 'postgres', '-c', `CREATE DATABASE ${base}`], opcionesPsql);
         await pg('psql', [...conexion, '-q', '-d', base, '-f', path.join(raiz, 'database/schema.sql')], opcionesPsql);
-        await prepararDatos({ host, port: puertoDB, database: base, user: 'postgres', password }, contrasenaDemo);
+        await prepararDatos({ host, port: puertoDB, database: base, user: 'postgres', password }, contrasenaLocal);
 
         const env = {
             ...process.env, PORT: String(puertoAPI), ENCUENTRAU_HOST: host,
@@ -276,15 +276,15 @@ async function iniciarDemo() {
         const servicios = Promise.race(hijos.map(hijo => hijo.salida));
         const url = `http://${host}:${puertoWeb}`;
         await Promise.race([Promise.all([esperarRespuesta(url), esperarRespuesta(env.VITE_API_URL + '/prueba-db')]), servicios]);
-        if (demoPortal) {
-            await prepararCruce(env.VITE_API_URL, contrasenaDemo);
-            await prepararCrucesAdicionales(env.VITE_API_URL, contrasenaDemo);
+        if (conPortal) {
+            await prepararCruce(env.VITE_API_URL, contrasenaLocal);
+            await prepararCrucesAdicionales(env.VITE_API_URL, contrasenaLocal);
         }
-        console.log(`Demostración lista en ${url}`);
+        console.log(`EncuentraU listo en ${url}`);
         console.log(`Administrador ficticio: ${correoAdmin}`);
-        if (demoPortal) console.log(`Estudiante ficticio: ${correoEstudiante}`);
-        if (!process.env.ENCUENTRAU_DEMO_PASSWORD) console.log(`Clave local de esta sesión: ${contrasenaDemo}`);
-        console.log('Presiona Ctrl+C para detener la demostración.');
+        if (conPortal) console.log(`Estudiante ficticio: ${correoEstudiante}`);
+        if (!process.env.ENCUENTRAU_CLAVE_LOCAL) console.log(`Clave local de esta sesión: ${contrasenaLocal}`);
+        console.log('Presiona Ctrl+C para detener EncuentraU.');
         await Promise.race([interrupcion, servicios]);
     } finally {
         for (const { proceso } of hijos) {
@@ -293,9 +293,9 @@ async function iniciarDemo() {
         if (postgresActivo) {
             await pg('pg_ctl', ['-D', cluster, '-m', 'fast', '-w', 'stop']);
         }
-        const rutaDemo = await realpath(carpeta);
-        if (path.dirname(rutaDemo) === temporal && path.basename(rutaDemo).startsWith('encuentrau-demo-')) {
-            await rm(rutaDemo, { recursive: true, force: true, maxRetries: 3 });
+        const rutaLocal = await realpath(carpeta);
+        if (path.dirname(rutaLocal) === temporal && path.basename(rutaLocal).startsWith('encuentrau-local-')) {
+            await rm(rutaLocal, { recursive: true, force: true, maxRetries: 3 });
         }
         process.removeListener('SIGINT', interrumpir);
         process.removeListener('SIGTERM', interrumpir);
@@ -303,10 +303,10 @@ async function iniciarDemo() {
 }
 
 if (require.main === module) {
-    iniciarDemo().catch(error => {
+    iniciarEncuentraU().catch(error => {
         console.error(error.message);
         process.exitCode = 1;
     });
 }
 
-module.exports = { correoAdmin, correoEstudiante, claveLocal, reportesDemo, prepararCrucesAdicionales };
+module.exports = { correoAdmin, correoEstudiante, claveLocal, reportesEjemplo, prepararCrucesAdicionales };

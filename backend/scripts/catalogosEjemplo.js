@@ -1,10 +1,10 @@
-const ubicacionesDemo = [
+const ubicacionesEjemplo = [
     'Biblioteca', 'Auditorio 1', 'Auditorio 2', 'Cafetería', 'Bloque Este', 'Bloque Oeste',
     'Laboratorios FICA', 'Laboratorios FACEA', 'Laboratorio de Inglés', 'Patio central',
     'Parqueadero interno', 'Parqueadero exterior', 'Recepción', 'Baños', 'Canchas deportivas', 'Otros'
 ];
 
-const eventosDemo = [
+const eventosEjemplo = [
     { nombre: 'Feria universitaria', fecha_evento: '2026-11-10' },
     { nombre: 'Campeonato deportivo', fecha_evento: '2026-11-15' },
     { nombre: 'Casa abierta', fecha_evento: '2026-11-20' },
@@ -14,4 +14,4 @@ const eventosDemo = [
     { nombre: 'Jornadas FICA', fecha_evento: null }
 ];
 
-module.exports = { ubicacionesDemo, eventosDemo };
+module.exports = { ubicacionesEjemplo, eventosEjemplo };

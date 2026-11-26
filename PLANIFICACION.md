@@ -51,7 +51,7 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 
 ## Avance para la entrega del 26 de noviembre
 
-- [x] Preparar `backend/scripts/demoFase2.js` para lanzar la aplicación con un PostgreSQL descartable, un administrador ficticio y un reporte de referencia.
+- [x] Preparar `backend/scripts/iniciarEncuentraU.js` para lanzar la aplicación con un PostgreSQL descartable, un administrador ficticio y un reporte de referencia.
 - [x] Recorrer la interfaz real en el navegador. Se verificó el paso de 1 a 101 reportes, 100 etiquetas de dato temporal, 50 cuentas temporales, el vencimiento visible y la vuelta a 1 reporte tras limpiar.
 - [x] Documentar en el README cómo repetir la demostración.
 - [ ] Completar la publicación cuando esté disponible el acceso a Neon. La versión local de la Fase 2 sigue siendo la demostración principal para la entrega.
