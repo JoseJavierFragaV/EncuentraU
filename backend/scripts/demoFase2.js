@@ -7,6 +7,7 @@ const path = require('node:path');
 const { setTimeout: esperar } = require('node:timers/promises');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
+const { ubicacionesDemo, eventosDemo } = require('./catalogosDemo');
 
 const raiz = path.resolve(__dirname, '../..');
 const backend = path.join(raiz, 'backend');
@@ -27,6 +28,7 @@ const reportesDemo = [
     },
     {
         nombre: 'Calculadora científica', tipo: 'ENCONTRADO', categoria: 1, ubicacion: 1, color: 'Negro',
+        evento: eventosDemo[0],
         descripcion: 'Encontré una calculadora en la biblioteca cerca de las 11:15. Estaba sobre la mesa larga que queda frente al mostrador de préstamos, en el extremo más cercano a la entrada.'
     },
     {
@@ -86,20 +88,53 @@ async function prepararDatos(config, contrasena) {
         await pool.query(`
             INSERT INTO categoria (nombre)
             VALUES ('Tecnología'), ('Documentos'), ('Accesorios'), ('Prendas de vestir'), ('Otros');
-            INSERT INTO ubicacion (nombre) VALUES ('Biblioteca'), ('Auditorio');
         `);
+        await pool.query(
+            'INSERT INTO ubicacion (nombre) SELECT nombre FROM unnest($1::text[]) AS nombres(nombre)',
+            [ubicacionesDemo]
+        );
+        await pool.query(`
+            INSERT INTO evento (nombre, fecha_evento)
+            SELECT nombre, fecha_evento FROM jsonb_to_recordset($1::jsonb) AS eventos(nombre text, fecha_evento date)
+        `, [JSON.stringify(eventosDemo)]);
         const ejemplos = demoPortal ? reportesDemo : reportesDemo.slice(0, 1);
         for (const reporte of ejemplos) {
             await pool.query(`
                 INSERT INTO reporte (id_usuario, id_categoria, id_ubicacion, tipo,
-                    nombre_objeto, descripcion, color, fecha_ocurrencia)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE)
+                    nombre_objeto, descripcion, color, id_evento, fecha_ocurrencia)
+                VALUES ($1, $2, $3, $4, $5, $6, $7,
+                    (SELECT id_evento FROM evento WHERE nombre = $8), COALESCE($9::date, CURRENT_DATE))
             `, [admin.id_usuario, reporte.categoria, reporte.ubicacion, reporte.tipo,
-                reporte.nombre, reporte.descripcion, reporte.color]);
+                reporte.nombre, reporte.descripcion, reporte.color, reporte.evento?.nombre ?? null,
+                reporte.evento?.fecha_evento ?? null]);
         }
     } finally {
         await pool.end();
     }
+}
+
+async function prepararCruce(api, contrasena) {
+    const solicitar = async (ruta, opciones = {}) => {
+        const respuesta = await fetch(api + ruta, opciones);
+        if (!respuesta.ok) throw new Error(`No se pudo preparar el cruce de demostración (${ruta}).`);
+        return respuesta.json();
+    };
+    const cabecera = { 'Content-Type': 'application/json' };
+    const sesion = await solicitar('/auth/login', {
+        method: 'POST', headers: cabecera, body: JSON.stringify({ correo: correoEstudiante, contrasena })
+    });
+    const ejemplo = reportesDemo.find(reporte => reporte.evento);
+    const eventos = await solicitar('/eventos');
+    const evento = eventos.find(item => item.nombre === ejemplo.evento.nombre);
+    await solicitar('/reportes', {
+        method: 'POST', headers: { ...cabecera, Authorization: `Bearer ${sesion.token}` },
+        body: JSON.stringify({
+            tipo: 'PERDIDO', nombre_objeto: ejemplo.nombre, color: ejemplo.color,
+            descripcion: 'Dejé mi calculadora sobre la mesa larga frente al mostrador de préstamos de la biblioteca. La usé durante la feria y al regresar cerca de las 11:30 ya no estaba allí.',
+            id_categoria: ejemplo.categoria, id_ubicacion: ejemplo.ubicacion,
+            id_evento: evento.id_evento, fecha_ocurrencia: ejemplo.evento.fecha_evento
+        })
+    });
 }
 
 async function esperarRespuesta(url) {
@@ -164,6 +199,7 @@ async function iniciarDemo() {
         const servicios = Promise.race(hijos.map(hijo => hijo.salida));
         const url = `http://${host}:${puertoWeb}`;
         await Promise.race([Promise.all([esperarRespuesta(url), esperarRespuesta(env.VITE_API_URL + '/prueba-db')]), servicios]);
+        if (demoPortal) await prepararCruce(env.VITE_API_URL, contrasenaDemo);
         console.log(`Demostración lista en ${url}`);
         console.log(`Administrador ficticio: ${correoAdmin}`);
         if (demoPortal) console.log(`Estudiante ficticio: ${correoEstudiante}`);

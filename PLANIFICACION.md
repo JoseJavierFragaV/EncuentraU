@@ -9,8 +9,8 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 | 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
 | 2. Carga temporal | Verificada localmente. Publicación pendiente | Aislamiento, expiración, limpieza segura, pruebas locales, tarea programada y publicación autorizada |
 | 3. Portal estudiantil | Implementada y verificada localmente | Registro, perfil, navegación por rol, reportes propios, búsqueda y consulta de seguimiento |
-| 4. Reportes | Pendiente | Fotografías, validaciones, filtros, paginación, formularios y detalle |
-| 5. Coincidencias | Pendiente | Puntuación explicable, recálculo y revisión |
+| 4. Reportes | En desarrollo | Filtros por nombre, tipo, ubicación y evento verificados. Fotografías y paginación pendientes |
+| 5. Coincidencias | En desarrollo | Cruce automático, recálculo y desglose verificados. Revisión administrativa pendiente |
 | 6. Recuperación | Pendiente | Validación de propiedad, entrega, estados e historial |
 | 7. Dashboard | Pendiente | Métricas y gráficos calculados en PostgreSQL |
 | 8. Diseño visual | Pendiente | Identidad, accesibilidad e interfaces adaptables |
@@ -66,5 +66,13 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Verificar en un navegador el registro, la publicación de un hallazgo, su seguimiento, la búsqueda y la actualización del perfil. El inicio se apiló correctamente a 390 píxeles, sin desplazamiento horizontal.
 - [x] Agregar cuatro ejemplos de búsqueda en la demo estudiantil y comprobar su visibilidad con una sesión `USUARIO`. El lanzador ofrece la variante `--portal` y el panel administrativo indica que su lote temporal solo se muestra a administración.
 - [x] Ampliar las descripciones ficticias con referencias y horas aproximadas, y orientar la escritura de reportes. Simplificar y verificar los accesos de demostración en las dos bases locales aisladas.
-- [ ] Las coincidencias automáticas se implementarán en la Fase 5. La validación de propiedad y el flujo completo de entrega corresponden a la Fase 6.
+- [ ] La validación de propiedad y el flujo completo de entrega corresponden a la Fase 6.
 - [ ] Revisar la exposición del registro público antes de habilitarlo en producción, en particular verificación de correo y límites de solicitudes.
+
+## Fases 4 y 5. Catálogos y cruce inicial
+
+- [x] Recuperar los nombres de ubicaciones y eventos activos del catálogo local para la demo, corrigiendo texto dañado y excluyendo registros de prueba. Las demos existentes conservaron **Auditorio** y ahora tienen 17 ubicaciones activas y 7 eventos. El lanzador nuevo parte de 16 ubicaciones y 7 eventos.
+- [x] Mostrar fechas de eventos en el formulario y añadir filtros combinables por tipo, ubicación y evento en **Buscar objetos**.
+- [x] Generar sugerencias entre reportes originales activos de tipo opuesto con coincidencia de texto y una diferencia de hasta siete días. Se preservan los pesos de 40, 20, 20 y 20, con umbral inicial 65. El cruce se recalcula con cada escritura y mantiene las coincidencias revisadas.
+- [x] Verificar siete pruebas de integración en PostgreSQL, incluido el cruce de publicaciones simultáneas, el recálculo sin evento y el descarte de reportes del mismo tipo o con fechas alejadas. Verificar en navegador los filtros combinados y una coincidencia de 98 puntos que comparte ubicación y evento.
+- [ ] Incorporar revisión administrativa de coincidencias. Quedan pendientes la confirmación y el rechazo desde la interfaz, además de la validación de propiedad y entrega.

@@ -6,9 +6,13 @@ function SeleccionCatalogo({ nombre, etiqueta, opciones, valor, requerido = fals
         <label>{etiqueta}
             <select name={nombre} defaultValue={valor || ''} required={requerido}>
                 <option value="">{requerido ? 'Selecciona una opción' : 'Sin evento'}</option>
-                {opciones.filter(item => item.estado || item[nombre] === valor).map(item => (
-                    <option key={item[nombre]} value={item[nombre]}>{item.nombre}</option>
-                ))}
+                {opciones.filter(item => item.estado || item[nombre] === valor)
+                    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+                    .map(item => (
+                        <option key={item[nombre]} value={item[nombre]}>
+                            {item.nombre}{item.fecha_evento ? ` (${item.fecha_evento.slice(0, 10).split('-').reverse().join('/')})` : ''}
+                        </option>
+                    ))}
             </select>
         </label>
     );
@@ -84,8 +88,11 @@ export default function FormularioEstudiante({ token, tipoInicial = 'PERDIDO', r
                         valor={reporte?.id_ubicacion} requerido />
                     <label>Fecha del incidente<input name="fecha_ocurrencia" type="date" required
                         defaultValue={reporte?.fecha_ocurrencia?.slice(0, 10)} /></label>
-                    <SeleccionCatalogo nombre="id_evento" etiqueta="Evento (opcional)" opciones={catalogos.eventos}
-                        valor={reporte?.id_evento} />
+                    <div className="estudiante-con-ayuda">
+                        <SeleccionCatalogo nombre="id_evento" etiqueta="Evento (opcional)" opciones={catalogos.eventos}
+                            valor={reporte?.id_evento} />
+                        <small>Elige el evento solo si está relacionado con la pérdida o el hallazgo.</small>
+                    </div>
                     <label>Color (opcional)<input name="color" maxLength={50} defaultValue={reporte?.color ?? ''} /></label>
                     <div className="estudiante-campo-ancho estudiante-con-ayuda">
                         <label htmlFor="estudiante-descripcion">Descripción pública</label>

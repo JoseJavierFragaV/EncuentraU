@@ -270,9 +270,9 @@
 
 .estudiante-filtros {
     display: grid;
+    grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
     gap: 15px;
     margin-bottom: 20px;
-    max-width: 620px;
 }
 
 .estudiante-filtros label,
@@ -311,7 +311,8 @@
     gap: 6px;
 }
 
-.estudiante-campo-ancho small {
+.estudiante-campo-ancho small,
+.estudiante-con-ayuda small {
     font-weight: 400;
     color: #554666;
 }

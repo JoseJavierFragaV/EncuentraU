@@ -1,5 +1,6 @@
 
 const pool = require('../config/database');
+const { guardarYRecalcular } = require('./coincidenciaModel');
 
 // Consultar todos los reportes
 const obtenerTodos = async (esAdmin = false) => {
@@ -91,7 +92,11 @@ const obtenerSeguimiento = async (id, idUsuario) => {
                     SELECT json_build_object(
                         'id_coincidencia', c.id_coincidencia, 'id_reporte', otro.id_reporte,
                         'nombre_objeto', otro.nombre_objeto, 'estado', c.estado,
-                        'puntaje', c.puntaje_total, 'fecha_entrega', e.fecha_entrega
+                        'puntaje', c.puntaje_total, 'fecha_entrega', e.fecha_entrega,
+                        'puntajes', json_build_object(
+                            'caracteristicas', c.puntaje_caracteristicas, 'fecha', c.puntaje_fecha,
+                            'ubicacion', c.puntaje_ubicacion, 'evento', c.puntaje_evento
+                        )
                     )
                     FROM coincidencia c
                     JOIN reporte otro ON otro.id_reporte = CASE
@@ -125,7 +130,7 @@ const crear = async (datos) => {
         fecha_ocurrencia
     } = datos;
 
-    const resultado = await pool.query(
+    const resultado = await guardarYRecalcular(
         `INSERT INTO reporte (
             id_usuario,
             id_categoria,
@@ -171,7 +176,7 @@ const actualizar = async (id, datos) => {
         fecha_ocurrencia
     } = datos;
 
-    const resultado = await pool.query(
+    const resultado = await guardarYRecalcular(
         `UPDATE reporte
          SET
             id_categoria = $1,
@@ -185,6 +190,13 @@ const actualizar = async (id, datos) => {
             fecha_ocurrencia = $9
          WHERE id_reporte = $10
            AND estado NOT IN ('RECUPERADO', 'CERRADO')
+           AND (tipo = $4 OR NOT EXISTS (
+               SELECT 1 FROM coincidencia c
+               WHERE reporte.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
+                 AND (c.estado <> 'PENDIENTE' OR EXISTS (
+                     SELECT 1 FROM entrega e WHERE e.id_coincidencia = c.id_coincidencia
+                 ))
+           ))
            AND (NOT es_temporal OR EXISTS (
                SELECT 1 FROM carga_inicial ci
                WHERE ci.entidad = 'reporte' AND ci.id_registro = reporte.id_reporte
@@ -210,7 +222,7 @@ const actualizar = async (id, datos) => {
 
 // Cambiar estado del reporte
 const cambiarEstado = async (id, estado, idUsuario) => {
-    const resultado = await pool.query(
+    const resultado = await guardarYRecalcular(
         `WITH anterior AS (
             SELECT r.* FROM reporte r
             WHERE r.id_reporte = $2 AND (NOT r.es_temporal OR EXISTS (

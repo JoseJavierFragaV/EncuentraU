@@ -4,7 +4,7 @@ const pool = require('../config/database');
 // Consultar todos los eventos
 const obtenerTodos = async () => {
     const resultado = await pool.query(
-        'SELECT * FROM evento ORDER BY id_evento'
+        'SELECT id_evento, nombre, descripcion, fecha_evento::text AS fecha_evento, estado FROM evento ORDER BY id_evento'
     );
     return resultado.rows;
 };

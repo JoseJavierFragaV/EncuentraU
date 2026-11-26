@@ -188,11 +188,24 @@ Con las dependencias instaladas en `backend` y `frontend`, ejecuta `node backend
 
 En **Reportes**, comprueba que se muestra **Mochila de referencia**. Pulsa **Cargar datos** para ver los 101 reportes y la fecha de vencimiento. En **Usuarios**, las 50 cuentas generadas aparecen como temporales. Regresa a **Reportes** y pulsa **Limpiar datos** para comprobar que queda el reporte de referencia.
 
-Para demostrar la búsqueda estudiantil, ejecuta `node backend/scripts/demoFase2.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@demo.test` y ejemplos visibles en el catálogo, como **Calculadora científica** y **Botella térmica verde**. El acceso administrativo de ambas variantes es `admin@demo.test`. La terminal muestra la clave de la demo local. El lote de **Cargar datos** sigue reservado a administración.
+Para demostrar la búsqueda estudiantil, ejecuta `node backend/scripts/demoFase2.js --portal`. Esta variante incluye la cuenta estudiantil `alumno@demo.test`, ubicaciones y eventos de ejemplo, y una coincidencia de **Calculadora científica** vinculada a **Feria universitaria** en **Biblioteca**. Abre **Mis reportes**, selecciona la calculadora y despliega **Ver desglose**. El acceso administrativo de ambas variantes es `admin@demo.test`. La terminal muestra la clave de la demo local. El lote de **Cargar datos** sigue reservado a administración.
 
 ### Portal estudiantil
 
-Desde la pantalla de acceso, pulsa **Crear cuenta estudiantil**. El portal permite publicar reportes de pérdida o hallazgo, buscar por nombre y tipo, consultar y editar reportes propios y actualizar el nombre del perfil. En el detalle de un reporte propio aparecen los cambios de estado y las coincidencias registradas. Los demás estudiantes pueden ver la descripción pública del objeto, mientras que las características privadas quedan disponibles para el propietario y la administración.
+Desde la pantalla de acceso, pulsa **Crear cuenta estudiantil**. El portal permite publicar reportes de pérdida o hallazgo, buscar por nombre, tipo, ubicación y evento, consultar y editar reportes propios y actualizar el nombre del perfil. En el detalle de un reporte propio aparecen los cambios de estado y las coincidencias registradas. Los demás estudiantes pueden ver la descripción pública del objeto, mientras que las características privadas quedan disponibles para el propietario y la administración.
+
+### Coincidencias automáticas
+
+Al crear, editar o cambiar el estado de un reporte, EncuentraU revisa los reportes originales activos del tipo opuesto cuya fecha esté a un máximo de siete días. Una sugerencia requiere palabras relevantes en común en el nombre y al menos 65 puntos por defecto. El umbral se puede ajustar con `COINCIDENCIA_UMBRAL`.
+
+| Criterio | Puntos máximos |
+| --- | ---: |
+| Características del objeto | 40 |
+| Cercanía de fecha | 20 |
+| Misma ubicación | 20 |
+| Mismo evento | 20 |
+
+El evento aporta cero si falta en cualquiera de los reportes. Las sugerencias se registran como pendientes y el recálculo conserva coincidencias revisadas. Los reportes existentes se cruzan al editarse o ser candidatos de un nuevo reporte.
 
 ## Autor
 

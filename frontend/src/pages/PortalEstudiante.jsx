@@ -12,6 +12,15 @@ const fechaCorta = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZ
 
 const fechaVisible = valor => valor ? fechaCorta.format(new Date(valor.slice(0, 10))) : 'Sin fecha';
 const textoBusqueda = texto => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const claveCatalogo = (reporte, campo) => reporte[`id_${campo}`] != null
+    ? String(reporte[`id_${campo}`]) : `nombre:${reporte[campo]}`;
+
+function opcionesCatalogo(reportes, campo) {
+    const opciones = new Map(
+        reportes.filter(reporte => reporte[campo]).map(reporte => [claveCatalogo(reporte, campo), reporte[campo]])
+    );
+    return [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+}
 
 function useRecurso(ruta, token) {
     const [respuesta, setRespuesta] = useState({});
@@ -62,6 +71,7 @@ function TarjetaReporte({ reporte, onAbrir }) {
             <dl className="estudiante-datos">
                 <div><dt>Ubicación</dt><dd>{reporte.ubicacion}</dd></div>
                 <div><dt>Fecha</dt><dd>{fechaVisible(reporte.fecha_ocurrencia)}</dd></div>
+                {reporte.evento && <div><dt>Evento</dt><dd>{reporte.evento}</dd></div>}
             </dl>
             <button className="estudiante-enlace" type="button" onClick={() => onAbrir(reporte.id_reporte)}
                 aria-label={`Ver detalles de ${reporte.nombre_objeto}`}>
@@ -75,6 +85,10 @@ function ListadoReportes({ token, propios, onAbrir, onReportar }) {
     const recurso = useRecurso(propios ? '/reportes/mis-reportes' : '/reportes', token);
     const [busqueda, setBusqueda] = useState('');
     const [tipo, setTipo] = useState('');
+    const [ubicacion, setUbicacion] = useState('');
+    const [evento, setEvento] = useState('');
+    const ubicaciones = opcionesCatalogo(recurso.datos ?? [], 'ubicacion');
+    const eventos = opcionesCatalogo(recurso.datos ?? [], 'evento');
 
     return (
         <section aria-labelledby="estudiante-listado">
@@ -90,11 +104,25 @@ function ListadoReportes({ token, propios, onAbrir, onReportar }) {
                     <option value="PERDIDO">Perdidos</option>
                     <option value="ENCONTRADO">Encontrados</option>
                 </select></label>
+                <label>Ubicación<select value={ubicacion} onChange={e => setUbicacion(e.target.value)}>
+                    <option value="">Todas</option>
+                    {ubicaciones.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+                </select></label>
+                <label>Evento<select value={evento} onChange={e => setEvento(e.target.value)}>
+                    <option value="">Todos</option>
+                    <option value="sin-evento">Sin evento</option>
+                    {eventos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+                </select></label>
             </div>}
             <Respuesta recurso={recurso} texto="Cargando reportes…">{reportes => {
                 const consulta = textoBusqueda(busqueda.trim());
-                const resultados = reportes.filter(reporte =>
-                    (!tipo || reporte.tipo === tipo) && textoBusqueda(reporte.nombre_objeto).includes(consulta));
+                const resultados = reportes.filter(reporte => {
+                    const mismoEvento = evento === 'sin-evento' ? !reporte.evento : claveCatalogo(reporte, 'evento') === evento;
+                    return (!tipo || reporte.tipo === tipo)
+                        && (!ubicacion || claveCatalogo(reporte, 'ubicacion') === ubicacion)
+                        && (!evento || mismoEvento)
+                        && textoBusqueda(reporte.nombre_objeto).includes(consulta);
+                });
                 if (!resultados.length) return <div className="estudiante-vacio">
                     <p>{propios ? 'Todavía no tienes reportes.' : 'No hay reportes que coincidan con la búsqueda.'}</p>
                     {propios && <button className="estudiante-secundario" onClick={onReportar}>Crear mi primer reporte</button>}
@@ -128,6 +156,15 @@ function Seguimiento({ id, token, onAbrir }) {
                                     {coincidencia.nombre_objeto}
                                 </button>
                                 <span>{Number(coincidencia.puntaje)} de 100 · </span><Estado valor={coincidencia.estado} />
+                                {coincidencia.puntajes && <details>
+                                    <summary>Ver desglose</summary>
+                                    <dl className="estudiante-datos">
+                                        <div><dt>Características</dt><dd>{coincidencia.puntajes.caracteristicas} / 40</dd></div>
+                                        <div><dt>Fecha</dt><dd>{coincidencia.puntajes.fecha} / 20</dd></div>
+                                        <div><dt>Ubicación</dt><dd>{coincidencia.puntajes.ubicacion} / 20</dd></div>
+                                        <div><dt>Evento</dt><dd>{coincidencia.puntajes.evento} / 20</dd></div>
+                                    </dl>
+                                </details>}
                                 {coincidencia.fecha_entrega && <p>Entregado el {fechaVisible(coincidencia.fecha_entrega)}.</p>}
                             </li>
                         )}</ul> : <p>Aún no hay coincidencias registradas para este reporte.</p>}

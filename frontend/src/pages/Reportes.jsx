@@ -357,7 +357,6 @@ function Reportes({ token }) {
                                 onChange={(e) => setDescripcion(e.target.value)}
                                 placeholder="Ej. Junto a las mesas de la entrada de la biblioteca, cerca de las 10:30."
                                 required
-                                placeholder="Describe el objeto..."
                             />
                         </div>
                     </div>

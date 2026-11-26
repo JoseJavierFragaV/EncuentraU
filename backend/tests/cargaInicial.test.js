@@ -110,7 +110,10 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
     const relacionado = async (perdido, encontrado) => {
         const { rows: [fila] } = await db.query(`
             INSERT INTO coincidencia (id_reporte_perdido, id_reporte_encontrado)
-            VALUES ($1, $2) RETURNING id_coincidencia
+            VALUES ($1, $2)
+            ON CONFLICT (id_reporte_perdido, id_reporte_encontrado)
+            DO UPDATE SET id_reporte_encontrado = EXCLUDED.id_reporte_encontrado
+            RETURNING id_coincidencia
         `, [perdido, encontrado]);
         await db.query('INSERT INTO entrega (id_coincidencia, id_usuario_admin) VALUES ($1, $2)',
             [fila.id_coincidencia, admin.id_usuario]);
@@ -307,5 +310,51 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.equal(seguimiento.historial[0].estado_anterior, 'PUBLICADO');
         assert.equal(seguimiento.coincidencias[0].id_reporte, original.id_reporte);
         assert.ok(seguimiento.coincidencias[0].fecha_entrega);
+    });
+
+    await t.test('Cruce automático con ubicación, evento y recálculo', async () => {
+        const evento = await pedir('/eventos', 201, {
+            ...comoAdmin, metodo: 'POST', body: { nombre: 'Feria de integración', fecha_evento: '2026-01-15' }
+        });
+        const catalogo = await pedir('/eventos', 200);
+        assert.equal(catalogo.find(item => item.id_evento === evento.id_evento).fecha_evento, '2026-01-15');
+        const datos = {
+            ...formulario, nombre_objeto: 'Cámara Lumix', descripcion: 'Cámara digital compacta',
+            color: 'Negro', id_evento: evento.id_evento
+        };
+        const [{ reporte: perdido }, { reporte: encontrado }] = await Promise.all([
+            pedir('/reportes', 201, { ...comoEstudiante, metodo: 'POST', body: datos }),
+            pedir('/reportes', 201, {
+                ...comoAdmin, metodo: 'POST', body: { ...datos, nombre_objeto: 'CAMARA LUMIX', tipo: 'ENCONTRADO' }
+            })
+        ]);
+        const ruta = `/reportes/${perdido.id_reporte}/seguimiento`;
+        const editar = `/reportes/${encontrado.id_reporte}`;
+        const { coincidencias: cruce } = await pedir(ruta, 200, comoEstudiante);
+        assert.equal(cruce.length, 1);
+        assert.equal(cruce[0].id_reporte, encontrado.id_reporte);
+        assert.equal(cruce[0].estado, 'PENDIENTE');
+        assert.equal(cruce[0].puntaje, 100);
+        assert.deepEqual(cruce[0].puntajes, { caracteristicas: 40, fecha: 20, ubicacion: 20, evento: 20 });
+
+        await pedir(editar, 200, {
+            ...comoAdmin, metodo: 'PUT', body: { ...datos, id_evento: null, tipo: 'ENCONTRADO' }
+        });
+        const { coincidencias: sinEvento } = await pedir(ruta, 200, comoEstudiante);
+        assert.equal(sinEvento.length, 1);
+        assert.equal(sinEvento[0].puntaje, 80);
+        assert.equal(sinEvento[0].puntajes.evento, 0);
+
+        await pedir(`/reportes/${perdido.id_reporte}`, 200, {
+            ...comoEstudiante, metodo: 'PUT', body: { ...datos, id_evento: null }
+        });
+        assert.equal((await pedir(ruta, 200, comoEstudiante)).coincidencias[0].puntajes.evento, 0);
+
+        await pedir(editar, 200, { ...comoAdmin, metodo: 'PUT', body: datos });
+        assert.deepEqual((await pedir(ruta, 200, comoEstudiante)).coincidencias, []);
+        await pedir(editar, 200, {
+            ...comoAdmin, metodo: 'PUT', body: { ...datos, tipo: 'ENCONTRADO', fecha_ocurrencia: '2026-02-15' }
+        });
+        assert.deepEqual((await pedir(ruta, 200, comoEstudiante)).coincidencias, []);
     });
 });

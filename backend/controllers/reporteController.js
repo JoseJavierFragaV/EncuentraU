@@ -48,11 +48,11 @@ const validarReporte = (datos = {}) => {
 const reporteVisible = (reporte, usuario) => {
     if (usuario.rol === 'ADMIN' || reporte.id_usuario === usuario.id_usuario) return reporte;
     const {
-        id_reporte, tipo, nombre_objeto, descripcion, color, categoria, ubicacion, evento,
+        id_reporte, tipo, nombre_objeto, descripcion, color, categoria, id_ubicacion, ubicacion, id_evento, evento,
         fecha_ocurrencia, estado, es_temporal
     } = reporte;
     return {
-        id_reporte, tipo, nombre_objeto, descripcion, color, categoria, ubicacion, evento,
+        id_reporte, tipo, nombre_objeto, descripcion, color, categoria, id_ubicacion, ubicacion, id_evento, evento,
         fecha_ocurrencia, estado, es_temporal
     };
 };
