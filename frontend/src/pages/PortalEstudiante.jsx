@@ -1,33 +1,24 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 import FormularioEstudiante from './FormularioEstudiante';
+import { DesgloseCoincidencia, NivelCoincidencia } from './NivelCoincidencia';
 import './PortalEstudiante.css';
 
 const estados = {
     PUBLICADO: 'Publicado', EN_REVISION: 'En revisión', RECUPERADO: 'Recuperado', CERRADO: 'Cerrado',
-    PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada'
+    PENDIENTE: 'Pendiente', CONFIRMADA: 'Confirmada', RECHAZADA: 'Rechazada'
 };
 const tipos = { PERDIDO: 'Perdido', ENCONTRADO: 'Encontrado' };
 const fechaCorta = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' });
 
 const fechaVisible = valor => valor ? fechaCorta.format(new Date(valor.slice(0, 10))) : 'Sin fecha';
-const textoBusqueda = texto => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-const claveCatalogo = (reporte, campo) => reporte[`id_${campo}`] != null
-    ? String(reporte[`id_${campo}`]) : `nombre:${reporte[campo]}`;
-
-function opcionesCatalogo(reportes, campo) {
-    const opciones = new Map(
-        reportes.filter(reporte => reporte[campo]).map(reporte => [claveCatalogo(reporte, campo), reporte[campo]])
-    );
-    return [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'));
-}
-
 function useRecurso(ruta, token) {
     const [respuesta, setRespuesta] = useState({});
     const [intento, setIntento] = useState(0);
     const vigente = respuesta.ruta === ruta && respuesta.token === token && respuesta.intento === intento;
 
     useEffect(() => {
+        if (!ruta) return;
         const solicitud = new AbortController();
         apiRequest(ruta, { signal: solicitud.signal }, token)
             .then(datos => setRespuesta({ ruta, token, intento, datos }))
@@ -81,14 +72,23 @@ function TarjetaReporte({ reporte, onAbrir }) {
     );
 }
 
+function opcionesCatalogo(recurso, identificador) {
+    return (recurso.datos || []).filter(item => item.estado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        .map(item => <option key={item[identificador]} value={item[identificador]}>{item.nombre}</option>);
+}
+
 function ListadoReportes({ token, propios, onAbrir, onReportar }) {
-    const recurso = useRecurso(propios ? '/reportes/mis-reportes' : '/reportes', token);
-    const [busqueda, setBusqueda] = useState('');
-    const [tipo, setTipo] = useState('');
-    const [ubicacion, setUbicacion] = useState('');
-    const [evento, setEvento] = useState('');
-    const ubicaciones = opcionesCatalogo(recurso.datos ?? [], 'ubicacion');
-    const eventos = opcionesCatalogo(recurso.datos ?? [], 'evento');
+    const [filtros, setFiltros] = useState({ q: '', tipo: '', categoria: '', ubicacion: '', evento: '', estado: '', desde: '', hasta: '' });
+    const [pagina, setPagina] = useState(1);
+    const consulta = new URLSearchParams({ pagina, ...filtros });
+    const recurso = useRecurso(propios ? '/reportes/mis-reportes' : `/reportes?${consulta}`, token);
+    const categorias = useRecurso(propios ? null : '/categorias', token);
+    const ubicaciones = useRecurso(propios ? null : '/ubicaciones', token);
+    const eventos = useRecurso(propios ? null : '/eventos', token);
+    const cambiar = clave => e => {
+        setFiltros(actual => ({ ...actual, [clave]: e.target.value }));
+        setPagina(1);
+    };
 
     return (
         <section aria-labelledby="estudiante-listado">
@@ -97,42 +97,85 @@ function ListadoReportes({ token, propios, onAbrir, onReportar }) {
                 {propios && <button className="estudiante-primario" onClick={onReportar}>Nuevo reporte</button>}
             </div>
             {!propios && <div className="estudiante-filtros">
-                <label>Nombre del objeto<input type="search" value={busqueda}
-                    onChange={evento => setBusqueda(evento.target.value)} placeholder="Ej. calculadora" /></label>
-                <label>Tipo de reporte<select value={tipo} onChange={evento => setTipo(evento.target.value)}>
+                <label>Nombre del objeto<input type="search" value={filtros.q} maxLength={150}
+                    onChange={cambiar('q')} placeholder="Ej. calculadora" /></label>
+                <label>Tipo de reporte<select value={filtros.tipo} onChange={cambiar('tipo')}>
                     <option value="">Todos</option>
                     <option value="PERDIDO">Perdidos</option>
                     <option value="ENCONTRADO">Encontrados</option>
                 </select></label>
-                <label>Ubicación<select value={ubicacion} onChange={e => setUbicacion(e.target.value)}>
+                <label>Categoría<select value={filtros.categoria} onChange={cambiar('categoria')}>
                     <option value="">Todas</option>
-                    {ubicaciones.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+                    {opcionesCatalogo(categorias, 'id_categoria')}
                 </select></label>
-                <label>Evento<select value={evento} onChange={e => setEvento(e.target.value)}>
+                <label>Ubicación<select value={filtros.ubicacion} onChange={cambiar('ubicacion')}>
+                    <option value="">Todas</option>
+                    {opcionesCatalogo(ubicaciones, 'id_ubicacion')}
+                </select></label>
+                <label>Evento<select value={filtros.evento} onChange={cambiar('evento')}>
                     <option value="">Todos</option>
                     <option value="sin-evento">Sin evento</option>
-                    {eventos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+                    {opcionesCatalogo(eventos, 'id_evento')}
                 </select></label>
+                <label>Estado<select value={filtros.estado} onChange={cambiar('estado')}>
+                    <option value="">Todos</option>
+                    {['PUBLICADO', 'EN_REVISION', 'RECUPERADO', 'CERRADO'].map(estado => <option key={estado} value={estado}>{estados[estado]}</option>)}
+                </select></label>
+                <label>Fecha desde<input type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
+                <label>Fecha hasta<input type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
             </div>}
-            <Respuesta recurso={recurso} texto="Cargando reportes…">{reportes => {
-                const consulta = textoBusqueda(busqueda.trim());
-                const resultados = reportes.filter(reporte => {
-                    const mismoEvento = evento === 'sin-evento' ? !reporte.evento : claveCatalogo(reporte, 'evento') === evento;
-                    return (!tipo || reporte.tipo === tipo)
-                        && (!ubicacion || claveCatalogo(reporte, 'ubicacion') === ubicacion)
-                        && (!evento || mismoEvento)
-                        && textoBusqueda(reporte.nombre_objeto).includes(consulta);
-                });
-                if (!resultados.length) return <div className="estudiante-vacio">
-                    <p>{propios ? 'Todavía no tienes reportes.' : 'No hay reportes que coincidan con la búsqueda.'}</p>
-                    {propios && <button className="estudiante-secundario" onClick={onReportar}>Crear mi primer reporte</button>}
-                </div>;
-                return <div className="estudiante-grid">
-                    {resultados.map(reporte => <TarjetaReporte key={reporte.id_reporte} reporte={reporte} onAbrir={onAbrir} />)}
-                </div>;
+            {!propios && [categorias, ubicaciones, eventos].some(catalogo => catalogo.error) &&
+                <p role="alert">Un catálogo no está disponible. Vuelve a abrir la búsqueda para reintentar.</p>}
+            <Respuesta recurso={recurso} texto="Cargando reportes…">{datos => {
+                const resultados = propios ? datos : datos.reportes;
+                return <>
+                    {resultados.length ? <div className="estudiante-grid">
+                        {resultados.map(reporte => <TarjetaReporte key={reporte.id_reporte} reporte={reporte} onAbrir={onAbrir} />)}
+                    </div> : <div className="estudiante-vacio">
+                        <p>{propios ? 'Todavía no tienes reportes.' : 'No hay reportes que coincidan con la búsqueda.'}</p>
+                        {propios && <button className="estudiante-secundario" onClick={onReportar}>Crear mi primer reporte</button>}
+                    </div>}
+                    {!propios && (pagina > 1 || datos.hayMas) && <nav className="estudiante-paginacion" aria-label="Páginas de búsqueda">
+                        <button className="estudiante-secundario" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+                        <span>Página {pagina}</span>
+                        <button className="estudiante-secundario" disabled={!datos.hayMas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+                    </nav>}
+                </>;
             }}</Respuesta>
         </section>
     );
+}
+
+function Reclamo({ id, token, enviado, onGuardar }) {
+    const [guardando, setGuardando] = useState(false);
+    const [error, setError] = useState('');
+    async function enviar(evento) {
+        evento.preventDefault();
+        const evidencia = new FormData(evento.currentTarget).get('evidencia');
+        setGuardando(true);
+        setError('');
+        try {
+            await apiRequest(`/coincidencias/${id}/reclamo`, { method: 'POST', body: JSON.stringify({ evidencia }) }, token);
+            onGuardar();
+        } catch (fallo) {
+            setError(fallo.message);
+        } finally {
+            setGuardando(false);
+        }
+    }
+    return <details>
+        <summary>{enviado ? 'Actualizar la información enviada' : 'Solicitar la recuperación'}</summary>
+        <form className="estudiante-formulario" onSubmit={enviar}>
+            <label className="estudiante-campo-ancho">Detalle privado que permite identificar el objeto
+                <textarea name="evidencia" rows={3} minLength={12} maxLength={1200} required />
+                <small>Comparte una marca, un número de serie parcial o un detalle distintivo. Administración revisará tu solicitud.</small>
+            </label>
+            <div className="estudiante-campo-ancho">
+                <button className="estudiante-primario" disabled={guardando}>Enviar a administración</button>
+                {error && <p role="alert">{error}</p>}
+            </div>
+        </form>
+    </details>;
 }
 
 function Seguimiento({ id, token, onAbrir }) {
@@ -155,17 +198,12 @@ function Seguimiento({ id, token, onAbrir }) {
                                 <button className="estudiante-enlace" onClick={() => onAbrir(coincidencia.id_reporte)}>
                                     {coincidencia.nombre_objeto}
                                 </button>
-                                <span>{Number(coincidencia.puntaje)} de 100 · </span><Estado valor={coincidencia.estado} />
-                                {coincidencia.puntajes && <details>
-                                    <summary>Ver desglose</summary>
-                                    <dl className="estudiante-datos">
-                                        <div><dt>Características</dt><dd>{coincidencia.puntajes.caracteristicas} / 40</dd></div>
-                                        <div><dt>Fecha</dt><dd>{coincidencia.puntajes.fecha} / 20</dd></div>
-                                        <div><dt>Ubicación</dt><dd>{coincidencia.puntajes.ubicacion} / 20</dd></div>
-                                        <div><dt>Evento</dt><dd>{coincidencia.puntajes.evento} / 20</dd></div>
-                                    </dl>
-                                </details>}
+                                <span><NivelCoincidencia nivel={coincidencia.nivel} /> · </span><Estado valor={coincidencia.estado} />
+                                <DesgloseCoincidencia datos={coincidencia.criterios} />
                                 {coincidencia.fecha_entrega && <p>Entregado el {fechaVisible(coincidencia.fecha_entrega)}.</p>}
+                                {coincidencia.reclamo_enviado && coincidencia.estado === 'PENDIENTE' && <p role="status">Solicitud enviada a administración.</p>}
+                                {coincidencia.puede_reclamar && <Reclamo id={coincidencia.id_coincidencia} token={token}
+                                    enviado={coincidencia.reclamo_enviado} onGuardar={recurso.reintentar} />}
                             </li>
                         )}</ul> : <p>Aún no hay coincidencias registradas para este reporte.</p>}
                     </div>

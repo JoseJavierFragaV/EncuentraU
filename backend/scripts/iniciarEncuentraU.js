@@ -105,7 +105,8 @@ async function prepararDatos(config, contrasena) {
         }
         await pool.query(`
             INSERT INTO categoria (nombre)
-            VALUES ('Tecnología'), ('Documentos'), ('Accesorios'), ('Prendas de vestir'), ('Otros');
+            VALUES ('Tecnología'), ('Documentos'), ('Accesorios'), ('Prendas de vestir'), ('Otros'),
+                   ('Material académico'), ('Equipamiento deportivo'), ('Llaves y acceso');
         `);
         await pool.query(
             'INSERT INTO ubicacion (nombre) SELECT nombre FROM unnest($1::text[]) AS nombres(nombre)',
@@ -209,7 +210,7 @@ async function prepararCrucesAdicionales(api, contrasena = claveLocal) {
             headers: cabeceras(estudiante.token)
         });
         const coincidencia = seguimiento.coincidencias.find(item => item.id_reporte === encontrado.id_reporte);
-        cruces.push({ objeto: ejemplo.nombre, puntaje: coincidencia?.puntaje ?? null, desglose: coincidencia?.puntajes });
+        cruces.push({ objeto: ejemplo.nombre, nivel: coincidencia?.nivel ?? null, criterios: coincidencia?.criterios });
     }
     return cruces;
 }
@@ -268,7 +269,7 @@ async function iniciarEncuentraU() {
             ...process.env, PORT: String(puertoAPI), ENCUENTRAU_HOST: host,
             DB_HOST: host, DB_PORT: String(puertoDB), DB_USER: 'postgres', DB_NAME: base,
             DB_PASSWORD: password, DB_SSL: 'false', JWT_SECRET: randomBytes(32).toString('hex'),
-            JWT_EXPIRES_IN: '4h', COINCIDENCIA_UMBRAL: '65', VITE_API_URL: `http://${host}:${puertoAPI}/api`
+            JWT_EXPIRES_IN: '4h', COINCIDENCIA_NIVEL_MINIMO: '3.6', VITE_API_URL: `http://${host}:${puertoAPI}/api`
         };
         hijos.push(ejecutar(process.execPath, ['app.js'], { cwd: backend, env }));
         hijos.push(ejecutar(process.execPath, ['node_modules/vite/bin/vite.js',

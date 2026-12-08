@@ -196,29 +196,41 @@ Desde la pantalla de acceso, pulsa **Crear cuenta estudiantil**. El portal permi
 
 ### Coincidencias automáticas
 
-Al crear, editar o cambiar el estado de un reporte, EncuentraU revisa los reportes originales activos del tipo opuesto cuya fecha esté a un máximo de siete días. Una sugerencia requiere palabras relevantes en común en el nombre y al menos 65 puntos por defecto. El umbral se puede ajustar con `COINCIDENCIA_UMBRAL`.
+Al crear, editar o cambiar el estado de un reporte, EncuentraU revisa los reportes originales activos del tipo opuesto cuya fecha esté a un máximo de siete días. Compara características, fecha, ubicación y evento. La sugerencia se muestra en una escala del **1 al 5** y el desglose explica cada criterio en texto. El mínimo predeterminado es **3,6 de 5**, configurable con `COINCIDENCIA_NIVEL_MINIMO`.
 
-| Criterio | Puntos máximos |
-| --- | ---: |
-| Características del objeto | 40 |
-| Cercanía de fecha | 20 |
-| Misma ubicación | 20 |
-| Mismo evento | 20 |
-
-El evento aporta cero si falta en cualquiera de los reportes. Las sugerencias se registran como pendientes y el recálculo conserva coincidencias revisadas. Los reportes existentes se cruzan al editarse o ser candidatos de un nuevo reporte.
+La ubicación se compara por su identificador. Cuando falta el evento en cualquiera de los reportes, el motor omite esa coincidencia de contexto. Las sugerencias se registran como pendientes y el recálculo conserva las que ya fueron revisadas. Los reportes existentes se cruzan al editarse o ser candidatos de un nuevo reporte.
 
 #### Casos para la presentación
 
 En el portal local, **Mis reportes** incluye estos casos. Abre cada reporte y despliega **Ver desglose** cuando aparezca una sugerencia.
 
-| Objeto | Características | Fecha | Ubicación | Evento | Resultado |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Calculadora científica | 38 | 20 | 20 | 20 | 98, sugerida |
-| Gorra granate | 40 | 20 | 20 | 0 | 80, sugerida |
-| Agenda universitaria | 40 | 8 | 20 | 0 | 68, sugerida |
-| Llavero metálico | 40 | 20 | 0 | 0 | 60, por debajo del mínimo |
+| Objeto | Resultado | Qué cambia |
+| --- | --- | --- |
+| Calculadora científica | 4,9 de 5 | Coinciden día, lugar y evento. |
+| Gorra granate | 4,2 de 5 | Coinciden día y lugar, sin evento registrado. |
+| Agenda universitaria | 3,7 de 5 | Hay tres días de diferencia. |
+| Llavero metálico | Sin sugerencia | Los lugares son distintos y falta el evento. |
 
 Para preparar otro caso, publica un **Perdido** y un **Encontrado** con un nombre similar y fechas cercanas. Abre uno desde **Mis reportes**. Cambia una sola condición, por ejemplo la ubicación, para ver cuánto cambia el puntaje de la sugerencia pendiente.
+
+### Recuperación y entrega
+
+1. Como estudiante, abre la calculadora en **Mis reportes** y pulsa **Solicitar la recuperación**. Envía una característica verificable.
+2. Entra como administrador y abre **Coincidencias**. Compara los dos reportes y la solicitud privada. Registra el motivo de la decisión al confirmar o rechazar.
+3. En **Confirmadas**, registra la entrega una vez realizada físicamente. Los dos reportes quedan recuperados y aparece el movimiento en el historial.
+4. En **Reportes**, el personal administrativo puede marcar los reportes recuperados como cerrados.
+
+En **Inicio** del panel administrativo puedes filtrar actividad y recuperación por período y por origen de los registros. En **Buscar objetos** puedes combinar nombre, tipo, categoría, ubicación, evento, estado y fechas.
+
+### Pruebas y preparación para publicar
+
+Ejecuta `npm --prefix backend test` y `npm --prefix frontend run build`. Para la integración, instala `database/schema.sql` en una base de prueba vacía y ejecuta `npm --prefix backend run test:integracion -- <puerto> <base>`. La base debe ser local, usar un puerto de prueba distinto de 5432 y tener nombre con prefijo `encuentrau_fase2_`.
+
+Usa los archivos `.env.example` como referencia. En Render, configura `NODE_ENV=production`, un `JWT_SECRET` aleatorio de al menos 32 caracteres, `CORS_ORIGINS` con el origen exacto del frontend y los datos de conexión de Neon. Configura `TRUST_PROXY_HOPS` solo después de verificar la topología de proxies de ese servicio. En Vercel, apunta `VITE_API_URL` a la API pública. Aplica las migraciones pendientes en orden en una copia aislada antes de ejecutarlas en producción.
+
+Para una tarea externa de limpieza, ejecuta `npm --prefix backend run limpiar:vencidos` con la configuración de la base correspondiente. También puedes invocar la función PostgreSQL `public.limpiar_carga_inicial(true)`.
+
+Consulta [Arquitectura y API](docs/Arquitectura.md) para el modelo de datos y los endpoints.
 
 ## Autor
 

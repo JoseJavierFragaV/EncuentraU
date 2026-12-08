@@ -10,11 +10,30 @@ const usuarioRoutes = require('./routes/usuarioRoutes');
 const authRoutes = require('./routes/authRoutes');
 const reporteRoutes = require('./routes/reporteRoutes');
 const cargaInicialRoutes = require('./routes/cargaInicialRoutes');
+const recuperacionRoutes = require('./routes/recuperacionRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const { limpiarDatos } = require('./models/cargaInicialModel');
 
 const app = express();
-
-app.use(cors());
+const produccion = process.env.NODE_ENV === 'production';
+const saltosProxy = Number(process.env.TRUST_PROXY_HOPS || 0);
+const origenes = new Set((process.env.CORS_ORIGINS || '').split(',').map(valor => valor.trim()).filter(Boolean));
+if (produccion && (process.env.JWT_SECRET || '').length < 32) {
+    throw new Error('JWT_SECRET debe tener al menos 32 caracteres en producción.');
+}
+if (Number.isInteger(saltosProxy) && saltosProxy > 0) app.set('trust proxy', saltosProxy);
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+    next();
+});
+app.use(cors({
+    origin(origen, responder) {
+        const local = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/.test(origen);
+        if (!origen || origenes.has(origen) || (!produccion && local)) return responder(null, true);
+        return responder(Object.assign(new Error('Origen no permitido.'), { status: 403 }));
+    }
+}));
 app.use(express.json());
 
 app.get('/', (req, res) => {
@@ -32,7 +51,7 @@ app.get('/api/prueba-db', async (req, res) => {
             fecha: resultado.rows[0].now
         });
     } catch (error) {
-        console.error('Error PostgreSQL:', error);
+        console.error('Error PostgreSQL:', error.code || error.name);
 
         res.status(500).json({
             mensaje: 'Error al conectar con PostgreSQL'
@@ -47,6 +66,17 @@ app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/reportes', reporteRoutes);
 app.use('/api/carga-inicial', cargaInicialRoutes);
+app.use('/api/coincidencias', recuperacionRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = error.status >= 400 && error.status < 500 ? error.status : 500;
+    if (status === 500) console.error('Error de API:', error.code || error.name);
+    return res.status(status).json({
+        mensaje: error.type ? 'La solicitud enviada no es válida.' : status === 500 ? 'Error interno de EncuentraU.' : error.message
+    });
+});
 
 const PORT = process.env.PORT || 3000;
 

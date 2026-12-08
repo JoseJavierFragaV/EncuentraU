@@ -1,9 +1,26 @@
 
 const pool = require('../config/database');
 const { guardarYRecalcular } = require('./coincidenciaModel');
+const { presentarCoincidencia } = require('./nivelCoincidencia');
 
 // Consultar todos los reportes
-const obtenerTodos = async (esAdmin = false) => {
+const obtenerTodos = async (esAdmin = false, filtros = null) => {
+    const parametros = [esAdmin];
+    const criterios = [];
+    if (filtros) {
+        const { texto, tipo, estado, categoria, ubicacion, evento, desde, hasta, pagina } = filtros;
+        for (const [valor, condicion] of [
+            [texto, n => `strpos(lower(translate(r.nombre_objeto, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')), $${n}) > 0`],
+            [tipo, n => `r.tipo = $${n}`], [estado, n => `r.estado = $${n}`],
+            [categoria, n => `r.id_categoria = $${n}`], [ubicacion, n => `r.id_ubicacion = $${n}`],
+            [evento === 'sin-evento' ? null : evento, n => `r.id_evento = $${n}`],
+            [desde, n => `r.fecha_ocurrencia >= $${n}`], [hasta, n => `r.fecha_ocurrencia <= $${n}`]
+        ]) {
+            if (valor) criterios.push(condicion(parametros.push(valor)));
+        }
+        if (evento === 'sin-evento') criterios.push('r.id_evento IS NULL');
+        parametros.push((pagina - 1) * 12);
+    }
     const resultado = await pool.query(
         `SELECT
             r.id_reporte,
@@ -31,10 +48,10 @@ const obtenerTodos = async (esAdmin = false) => {
          INNER JOIN ubicacion ub ON r.id_ubicacion = ub.id_ubicacion
          LEFT JOIN evento e ON r.id_evento = e.id_evento
          LEFT JOIN carga_inicial ci ON ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
-         WHERE NOT r.es_temporal
-            OR ($1::boolean AND ci.fecha_expiracion > statement_timestamp())
-         ORDER BY r.id_reporte DESC`,
-        [esAdmin]
+         WHERE (NOT r.es_temporal OR ($1::boolean AND ci.fecha_expiracion > statement_timestamp()))
+         ${criterios.length ? `AND ${criterios.join(' AND ')}` : ''}
+         ORDER BY r.id_reporte DESC ${filtros ? `LIMIT 13 OFFSET $${parametros.length}` : ''}`,
+        parametros
     );
 
     return resultado.rows;
@@ -92,11 +109,13 @@ const obtenerSeguimiento = async (id, idUsuario) => {
                     SELECT json_build_object(
                         'id_coincidencia', c.id_coincidencia, 'id_reporte', otro.id_reporte,
                         'nombre_objeto', otro.nombre_objeto, 'estado', c.estado,
-                        'puntaje', c.puntaje_total, 'fecha_entrega', e.fecha_entrega,
-                        'puntajes', json_build_object(
-                            'caracteristicas', c.puntaje_caracteristicas, 'fecha', c.puntaje_fecha,
-                            'ubicacion', c.puntaje_ubicacion, 'evento', c.puntaje_evento
-                        )
+                        'puntaje_total', c.puntaje_total, 'fecha_entrega', e.fecha_entrega,
+                        'puede_reclamar', propio.tipo = 'PERDIDO' AND c.estado = 'PENDIENTE'
+                            AND propio.estado IN ('PUBLICADO', 'EN_REVISION') AND otro.estado IN ('PUBLICADO', 'EN_REVISION'),
+                        'reclamo_enviado', propio.tipo = 'PERDIDO' AND rec.id_usuario = propio.id_usuario,
+                        'puntaje_caracteristicas', c.puntaje_caracteristicas, 'puntaje_fecha', c.puntaje_fecha,
+                        'puntaje_ubicacion', c.puntaje_ubicacion, 'puntaje_evento', c.puntaje_evento,
+                        'ambos_con_evento', propio.id_evento IS NOT NULL AND otro.id_evento IS NOT NULL
                     )
                     FROM coincidencia c
                     JOIN reporte otro ON otro.id_reporte = CASE
@@ -104,15 +123,19 @@ const obtenerSeguimiento = async (id, idUsuario) => {
                         ELSE c.id_reporte_perdido
                     END
                     LEFT JOIN entrega e ON e.id_coincidencia = c.id_coincidencia AND c.estado = 'CONFIRMADA'
+                    LEFT JOIN reclamo rec ON rec.id_coincidencia = c.id_coincidencia
                     WHERE propio.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
-                      AND NOT otro.es_temporal AND c.estado IN ('PENDIENTE', 'CONFIRMADA')
+                      AND NOT otro.es_temporal AND (c.estado IN ('PENDIENTE', 'CONFIRMADA')
+                        OR rec.id_usuario = propio.id_usuario)
                     ORDER BY c.puntaje_total DESC, c.id_coincidencia DESC
                 ) AS coincidencias
          FROM reporte propio
          WHERE propio.id_reporte = $1 AND propio.id_usuario = $2 AND NOT propio.es_temporal`,
         [id, idUsuario]
     );
-    return rows[0];
+    const seguimiento = rows[0];
+    if (seguimiento) seguimiento.coincidencias = seguimiento.coincidencias.map(presentarCoincidencia);
+    return seguimiento;
 };
 
 // Crear reporte
@@ -190,6 +213,10 @@ const actualizar = async (id, datos) => {
             fecha_ocurrencia = $9
          WHERE id_reporte = $10
            AND estado NOT IN ('RECUPERADO', 'CERRADO')
+           AND NOT EXISTS (
+               SELECT 1 FROM coincidencia c WHERE c.estado = 'CONFIRMADA'
+               AND reporte.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
+           )
            AND (tipo = $4 OR NOT EXISTS (
                SELECT 1 FROM coincidencia c
                WHERE reporte.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
@@ -230,6 +257,13 @@ const cambiarEstado = async (id, estado, idUsuario) => {
                 WHERE ci.entidad = 'reporte' AND ci.id_registro = r.id_reporte
                   AND ci.fecha_expiracion > statement_timestamp()
             ))
+            AND (
+                r.estado = $1 OR (r.estado = 'RECUPERADO' AND $1 = 'CERRADO')
+                OR (r.estado IN ('PUBLICADO', 'EN_REVISION') AND NOT EXISTS (
+                    SELECT 1 FROM coincidencia c WHERE c.estado = 'CONFIRMADA'
+                    AND r.id_reporte IN (c.id_reporte_perdido, c.id_reporte_encontrado)
+                ))
+            )
             FOR UPDATE
         ), cambio AS (
             UPDATE reporte r SET estado = $1

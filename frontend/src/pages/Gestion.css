@@ -1,0 +1,35 @@
+.gestion { color: #2e2042; }
+.gestion h2, .gestion h3 { margin: 0; }
+.gestion p { line-height: 1.5; }
+.gestion-cabecera, .gestion-acciones {
+    display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+}
+.gestion-cabecera { justify-content: space-between; margin-bottom: .5rem; }
+.gestion-cabecera p { margin: .35rem 0; }
+.gestion-panel { border: 1px solid #e7ddf0; background: #fff; border-radius: 14px; padding: 1rem; margin: 0 0 .8rem; }
+.gestion-panel p { overflow-wrap: anywhere; }
+.gestion-panel summary { cursor: pointer; color: #532f81; font-weight: 650; }
+.gestion-insignia { color: #4a256e; background: #eee3fa; border-radius: 999px; padding: .35rem .7rem; font-size: .9rem; }
+.gestion-ayuda { color: #5f5170; }
+.gestion-acciones { margin-top: .6rem; }
+.gestion-dos-columnas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.gestion-form { display: grid; gap: .6rem; margin-top: 1rem; }
+.gestion label { display: grid; gap: .3rem; }
+.gestion label.gestion-checkbox { display: flex; align-items: center; }
+.gestion textarea, .gestion select, .gestion input[type=date], .gestion input[type=search] {
+    box-sizing: border-box; font: inherit; padding: .55rem; border: 1px solid #b9acc9; border-radius: 8px; max-width: 100%;
+}
+.gestion button { font: inherit; border: 1px solid #cdb7df; background: #fff; color: #502a7f; padding: .55rem .85rem; border-radius: 8px; cursor: pointer; }
+.gestion button.gestion-primario { background: #582e8f; color: #fff; border-color: #582e8f; justify-self: start; }
+.gestion button:disabled { opacity: .53; cursor: default; }
+.gestion-aviso { background: #e3f5ed; color: #195139; padding: .7rem; border-radius: 8px; }
+.gestion-filtros { display: flex; align-items: end; gap: .65rem; flex-wrap: wrap; margin-block: 1rem; }
+.gestion-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .7rem; margin-block: 1rem; }
+.gestion-kpi { display: grid; gap: .35rem; padding: .85rem; background: #fff; border: 1px solid #e7ddf0; border-radius: 12px; }
+.gestion-kpi strong { font-size: 1.35rem; color: #532f81; }
+.gestion-barras { list-style: none; padding: 0; }
+.gestion-barras li { display: grid; grid-template-columns: minmax(5rem, 1.15fr) minmax(2rem, 1fr) auto; align-items: center; gap: .5rem; margin-block: .45rem; }
+.gestion-barras meter { width: 100%; }
+.gestion-meses { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+.gestion-meses :is(th, td) { padding: .35rem .25rem; text-align: left; border-bottom: 1px solid #eee7f4; }
+@media (max-width: 620px) { .gestion-dos-columnas { grid-template-columns: 1fr; } }

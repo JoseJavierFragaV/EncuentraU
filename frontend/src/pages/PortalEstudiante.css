@@ -367,3 +367,4 @@
         grid-template-columns: 1fr;
     }
 }
+.estudiante-paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8rem; margin-top: 1.2rem; }

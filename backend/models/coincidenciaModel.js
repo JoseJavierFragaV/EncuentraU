@@ -1,12 +1,13 @@
-const pool = require('../config/database');
+const transaccionReportes = require('./transaccionReportes');
+const { nivelExacto } = require('./nivelCoincidencia');
 
 const palabrasComunes = new Set([
     'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'objeto', 'o', 'para', 'por', 'se', 'un', 'una', 'y'
 ]);
 const estadosActivos = new Set(['PUBLICADO', 'EN_REVISION']);
-const umbralConfigurado = Number(process.env.COINCIDENCIA_UMBRAL);
-const umbral = Number.isInteger(umbralConfigurado) && umbralConfigurado >= 1 && umbralConfigurado <= 100
-    ? umbralConfigurado : 65;
+const umbralAnterior = Number(process.env.COINCIDENCIA_UMBRAL ?? 65);
+const umbralConfigurado = Number(process.env.COINCIDENCIA_NIVEL_MINIMO ?? nivelExacto(umbralAnterior));
+const umbral = umbralConfigurado >= 1 && umbralConfigurado <= 5 ? umbralConfigurado : 3.6;
 
 const palabras = texto => new Set((texto || '')
     .normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -34,7 +35,7 @@ function puntuar(reporte, candidato) {
     const ubicacion = reporte.id_ubicacion === candidato.id_ubicacion ? 20 : 0;
     const evento = reporte.id_evento && reporte.id_evento === candidato.id_evento ? 20 : 0;
     const total = caracteristicas + fecha + ubicacion + evento;
-    if (total < umbral) return null;
+    if (nivelExacto(total) < umbral) return null;
 
     const perdido = reporte.tipo === 'PERDIDO' ? reporte : candidato;
     const encontrado = reporte.tipo === 'ENCONTRADO' ? reporte : candidato;
@@ -62,13 +63,23 @@ async function recalcular(cliente, guardado) {
 
     const relacionados = coincidencias.map(c => c.perdido === guardado.id_reporte ? c.encontrado : c.perdido);
     await cliente.query(`
-        DELETE FROM coincidencia c
-        WHERE $1 IN (c.id_reporte_perdido, c.id_reporte_encontrado) AND c.estado = 'PENDIENTE'
-            AND NOT EXISTS (SELECT 1 FROM entrega e WHERE e.id_coincidencia = c.id_coincidencia)
-            AND NOT (
-                ($3 = 'PERDIDO' AND c.id_reporte_perdido = $1 AND c.id_reporte_encontrado = ANY($2::integer[]))
-                OR ($3 = 'ENCONTRADO' AND c.id_reporte_encontrado = $1 AND c.id_reporte_perdido = ANY($2::integer[]))
-            )
+        WITH descartadas AS (
+            SELECT c.id_coincidencia FROM coincidencia c
+            WHERE $1 IN (c.id_reporte_perdido, c.id_reporte_encontrado) AND c.estado = 'PENDIENTE'
+                AND NOT EXISTS (SELECT 1 FROM entrega e WHERE e.id_coincidencia = c.id_coincidencia)
+                AND NOT (
+                    ($3 = 'PERDIDO' AND c.id_reporte_perdido = $1 AND c.id_reporte_encontrado = ANY($2::integer[]))
+                    OR ($3 = 'ENCONTRADO' AND c.id_reporte_encontrado = $1 AND c.id_reporte_perdido = ANY($2::integer[]))
+                )
+        ), conservar AS (
+            UPDATE coincidencia c SET estado = 'RECHAZADA', fecha_revision = now(),
+                nota_revision = 'La coincidencia dejó de cumplir los criterios después de actualizar el reporte.'
+            FROM descartadas d JOIN reclamo r USING (id_coincidencia)
+            WHERE c.id_coincidencia = d.id_coincidencia
+        )
+        DELETE FROM coincidencia c USING descartadas d
+        WHERE c.id_coincidencia = d.id_coincidencia
+            AND NOT EXISTS (SELECT 1 FROM reclamo r WHERE r.id_coincidencia = c.id_coincidencia)
     `, [guardado.id_reporte, relacionados, guardado.tipo]);
 
     if (!coincidencias.length) return;
@@ -94,21 +105,11 @@ async function recalcular(cliente, guardado) {
 }
 
 async function guardarYRecalcular(consulta, parametros) {
-    const cliente = await pool.connect();
-    try {
-        await cliente.query('BEGIN');
-        // Dos reportes publicados al mismo tiempo deben poder encontrarse entre sí.
-        await cliente.query('SELECT pg_advisory_xact_lock(826402)');
+    return transaccionReportes(async cliente => {
         const resultado = await cliente.query(consulta, parametros);
         if (resultado.rows[0]) await recalcular(cliente, resultado.rows[0]);
-        await cliente.query('COMMIT');
         return resultado;
-    } catch (error) {
-        await cliente.query('ROLLBACK');
-        throw error;
-    } finally {
-        cliente.release();
-    }
+    });
 }
 
 module.exports = { guardarYRecalcular };

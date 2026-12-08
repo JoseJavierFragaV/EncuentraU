@@ -9,12 +9,12 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 | 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
 | 2. Carga temporal | Verificada localmente. Publicación pendiente | Aislamiento, expiración, limpieza segura, pruebas locales, tarea programada y publicación autorizada |
 | 3. Portal estudiantil | Implementada y verificada localmente | Registro, perfil, navegación por rol, reportes propios, búsqueda y consulta de seguimiento |
-| 4. Reportes | En desarrollo | Filtros por nombre, tipo, ubicación y evento verificados. Fotografías y paginación pendientes |
-| 5. Coincidencias | En desarrollo | Cruce automático, recálculo y desglose verificados. Revisión administrativa pendiente |
-| 6. Recuperación | Pendiente | Validación de propiedad, entrega, estados e historial |
-| 7. Dashboard | Pendiente | Métricas y gráficos calculados en PostgreSQL |
-| 8. Diseño visual | Pendiente | Identidad, accesibilidad e interfaces adaptables |
-| 9. Seguridad y entrega | Pendiente | Pruebas, documentación, publicación y video |
+| 4. Reportes | Verificada localmente | Filtros combinables, paginación, formularios y edición por propietario |
+| 5. Coincidencias | Verificada localmente | Cruce, recálculo, escala del 1 al 5 y revisión administrativa |
+| 6. Recuperación | Verificada localmente | Reclamo privado, validación, entrega única, estados e historial |
+| 7. Dashboard | Verificada localmente | Indicadores, agrupaciones y filtros de PostgreSQL |
+| 8. Diseño visual | Verificada localmente | Navegación administrativa y portal estudiantil adaptables |
+| 9. Seguridad y entrega | Verificación local completada | Pruebas, documentación y paquete local. Publicación y video pendientes |
 
 ## Auditoría inicial del 26 de noviembre de 2026
 
@@ -66,7 +66,7 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Verificar en un navegador el registro, la publicación de un hallazgo, su seguimiento, la búsqueda y la actualización del perfil. El inicio se apiló correctamente a 390 píxeles, sin desplazamiento horizontal.
 - [x] Agregar cuatro ejemplos de búsqueda en la demo estudiantil y comprobar su visibilidad con una sesión `USUARIO`. El lanzador ofrece la variante `--portal` y el panel administrativo indica que su lote temporal solo se muestra a administración.
 - [x] Ampliar las descripciones ficticias con referencias y horas aproximadas, y orientar la escritura de reportes. Simplificar y verificar los accesos de demostración en las dos bases locales aisladas.
-- [ ] La validación de propiedad y el flujo completo de entrega corresponden a la Fase 6.
+- [x] Validación de propiedad y flujo de entrega verificados con ambas cuentas.
 - [ ] Revisar la exposición del registro público antes de habilitarlo en producción, en particular verificación de correo y límites de solicitudes.
 
 ## Fases 4 y 5. Catálogos y cruce inicial
@@ -76,4 +76,13 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Generar sugerencias entre reportes originales activos de tipo opuesto con coincidencia de texto y una diferencia de hasta siete días. Se preservan los pesos de 40, 20, 20 y 20, con umbral inicial 65. El cruce se recalcula con cada escritura y mantiene las coincidencias revisadas.
 - [x] Verificar siete pruebas de integración en PostgreSQL, incluido el cruce de publicaciones simultáneas, el recálculo sin evento y el descarte de reportes del mismo tipo o con fechas alejadas. Verificar en navegador los filtros combinados y una coincidencia de 98 puntos que comparte ubicación y evento.
 - [x] Agregar a la demo visible tres pares de reportes para comparar un caso de 80 puntos, otro de 68 y uno por debajo del umbral de 65. Se verificó el desglose y que preparar los casos dos veces conserva el resultado sin duplicar reportes.
-- [ ] Incorporar revisión administrativa de coincidencias. Quedan pendientes la confirmación y el rechazo desde la interfaz, además de la validación de propiedad y entrega.
+- [x] Incorporar revisión administrativa de coincidencias, confirmación, rechazo y registro de entrega.
+
+## Cierre de implementación local · 8 de diciembre de 2026
+
+- [x] Ajustar el alcance por indicación del usuario. Los reportes usan texto y filtros. El nivel visible de coincidencia va del 1 al 5 y explica sus criterios en texto. El umbral inicial es 3,6.
+- [x] Separar originales y temporales en el panel. El lote incluye 50 estudiantes ficticios, 100 reportes, 25 coincidencias, 15 entregas y 100 movimientos.
+- [x] Probar en navegador la escala, los filtros combinados, el reclamo privado, la confirmación y una entrega registrada. Verificar el panel a ancho móvil.
+- [x] Añadir límites de intentos, CORS por origen, validación de configuración JWT y documentación del modelo y la API.
+- [ ] Aplicar las migraciones pendientes y publicar en servicios externos con autorización. La tarea de vencimiento está preparada como comando independiente para configurar en ese entorno.
+- [ ] Grabar el video de presentación.

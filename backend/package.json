@@ -4,7 +4,10 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "test": "node --test tests/nivelCoincidencia.test.js",
+    "test:integracion": "node tests/cargaInicial.test.js",
+    "limpiar:vencidos": "node scripts/limpiarVencidos.js"
   },
   "keywords": [],
   "author": "",

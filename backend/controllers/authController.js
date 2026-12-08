@@ -29,7 +29,7 @@ const login = async (req, res) => {
         const { correo, contrasena } = req.body ?? {};
 
         // Validar campos obligatorios
-        if (typeof correo !== 'string' || !correo.trim() || typeof contrasena !== 'string' || !contrasena) {
+        if (typeof correo !== 'string' || !correo.trim() || correo.length > 150 || typeof contrasena !== 'string' || !contrasena || contrasena.length > 1024) {
             return res.status(400).json({
                 mensaje: 'Ingrese el correo y la contraseña'
             });
@@ -68,7 +68,7 @@ const login = async (req, res) => {
         return iniciarSesion(usuario, res);
 
     } catch (error) {
-        console.error('Error en el login:', error.message);
+        console.error('Error en el login:', error.code || error.name);
 
         res.status(500).json({
             mensaje: 'Error interno al iniciar sesión'

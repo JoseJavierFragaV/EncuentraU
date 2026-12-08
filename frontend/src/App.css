@@ -206,15 +206,24 @@
 }
 
 @media (max-width: 700px) {
+    .admin-container { flex-direction: column; }
     .sidebar {
-        width: 175px;
+        width: 100%;
+        gap: .75rem;
+        padding: 12px 14px;
     }
+    .sidebar-logo { padding: 0; }
+    .sidebar nav { flex-direction: row; flex-wrap: wrap; gap: .25rem; }
+    .sidebar nav button { padding: .5rem .65rem; }
+    .sidebar .btn-salir { align-self: flex-start; }
 
     .admin-header {
         padding: 18px;
     }
 
     .admin-content {
-        padding: 20px;
+        padding: 14px;
     }
 }
+
+.admin-container :focus-visible { outline: 3px solid #ba8ce7; outline-offset: 2px; }

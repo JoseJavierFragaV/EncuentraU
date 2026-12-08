@@ -3,7 +3,7 @@
 // Cargar datos
 const cargarDatos = async (req, res) => {
     try {
-        const resultado = await cargaInicialModel.cargarDatos();
+        const resultado = await cargaInicialModel.cargarDatos(req.usuario.id_usuario);
 
         return res.status(200).json(resultado);
 

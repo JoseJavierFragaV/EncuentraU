@@ -156,6 +156,19 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.equal(temporales.filter(reporte => reporte.tipo === 'ENCONTRADO').length, 40);
         assert.ok(temporales.every(reporte => reporte.descripcion.includes(reporte.ubicacion)
             && /\d{1,2}:\d{2}/.test(reporte.descripcion)));
+        const paginaUno = await pedir('/reportes?pagina=1', 200, comoAdmin);
+        const paginaDos = await pedir('/reportes?pagina=2', 200, comoAdmin);
+        assert.equal(paginaUno.reportes.length, 12);
+        assert.equal(paginaUno.hayMas, true);
+        assert.ok(paginaDos.reportes.every(r => !paginaUno.reportes.some(primero => primero.id_reporte === r.id_reporte)));
+        const metricasTemporales = await pedir('/dashboard?alcance=temporales', 200, comoAdmin);
+        assert.equal(metricasTemporales.indicadores.reportes, 100);
+        assert.equal(metricasTemporales.indicadores.entregas, 15);
+        assert.equal(metricasTemporales.indicadores.confirmadas, 21);
+        const { rows: [historial] } = await db.query(`
+            SELECT count(*)::int AS total FROM historial_estado h JOIN reporte r USING (id_reporte) WHERE r.es_temporal
+        `);
+        assert.equal(historial.total, 100);
         temporal = temporales.find(reporte => reporte.tipo === 'PERDIDO');
         encontrado = temporales.find(reporte => reporte.tipo === 'ENCONTRADO');
 
@@ -298,12 +311,12 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.ok(!('usuario' in catalogo.find(item => item.id_reporte === reporte.id_reporte)));
 
         await relacionado(original.id_reporte, reporte.id_reporte);
-        await db.query("UPDATE coincidencia SET estado = 'CONFIRMADA' WHERE id_reporte_encontrado = $1", [reporte.id_reporte]);
         for (let intento = 0; intento < 2; intento++) {
             await pedir(ruta + '/estado', 200, {
                 ...comoAdmin, metodo: 'PATCH', body: { estado: 'EN_REVISION' }
             });
         }
+        await db.query("UPDATE coincidencia SET estado = 'CONFIRMADA' WHERE id_reporte_encontrado = $1", [reporte.id_reporte]);
         const seguimiento = await pedir(ruta + '/seguimiento', 200, cuenta);
         assert.equal(seguimiento.estado, 'EN_REVISION');
         assert.equal(seguimiento.historial.length, 1);
@@ -334,21 +347,28 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.equal(cruce.length, 1);
         assert.equal(cruce[0].id_reporte, encontrado.id_reporte);
         assert.equal(cruce[0].estado, 'PENDIENTE');
-        assert.equal(cruce[0].puntaje, 100);
-        assert.deepEqual(cruce[0].puntajes, { caracteristicas: 40, fecha: 20, ubicacion: 20, evento: 20 });
+        assert.equal(cruce[0].nivel, 5);
+        assert.deepEqual(cruce[0].criterios, {
+            caracteristicas: 'Muy similares', fecha: 'Mismo día', ubicacion: 'Misma ubicación', evento: 'Mismo evento'
+        });
+        assert.equal('puntaje' in cruce[0], false);
+        const filtro = await pedir(`/reportes?pagina=1&q=camara&categoria=1&ubicacion=1&evento=${evento.id_evento}&desde=2026-01-15&hasta=2026-01-15&estado=PUBLICADO`, 200, comoEstudiante);
+        assert.deepEqual(filtro.reportes.map(r => r.id_reporte).sort(), [perdido.id_reporte, encontrado.id_reporte].sort());
+        assert.equal(filtro.hayMas, false);
+        await pedir('/reportes?desde=2026-02-01&hasta=2026-01-01', 400, comoEstudiante);
 
         await pedir(editar, 200, {
             ...comoAdmin, metodo: 'PUT', body: { ...datos, id_evento: null, tipo: 'ENCONTRADO' }
         });
         const { coincidencias: sinEvento } = await pedir(ruta, 200, comoEstudiante);
         assert.equal(sinEvento.length, 1);
-        assert.equal(sinEvento[0].puntaje, 80);
-        assert.equal(sinEvento[0].puntajes.evento, 0);
+        assert.equal(sinEvento[0].nivel, 4.2);
+        assert.equal(sinEvento[0].criterios.evento, 'Falta el evento en al menos un reporte');
 
         await pedir(`/reportes/${perdido.id_reporte}`, 200, {
             ...comoEstudiante, metodo: 'PUT', body: { ...datos, id_evento: null }
         });
-        assert.equal((await pedir(ruta, 200, comoEstudiante)).coincidencias[0].puntajes.evento, 0);
+        assert.equal((await pedir(ruta, 200, comoEstudiante)).coincidencias[0].criterios.evento, 'Falta el evento en al menos un reporte');
 
         await pedir(editar, 200, { ...comoAdmin, metodo: 'PUT', body: datos });
         assert.deepEqual((await pedir(ruta, 200, comoEstudiante)).coincidencias, []);
@@ -356,5 +376,66 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
             ...comoAdmin, metodo: 'PUT', body: { ...datos, tipo: 'ENCONTRADO', fecha_ocurrencia: '2026-02-15' }
         });
         assert.deepEqual((await pedir(ruta, 200, comoEstudiante)).coincidencias, []);
+    });
+
+    await t.test('Reclamo privado, revisión y entrega única', async () => {
+        const datos = { ...formulario, nombre_objeto: 'Paraguas telescópico', color: 'Azul' };
+        const { reporte: perdido } = await pedir('/reportes', 201, { ...comoEstudiante, metodo: 'POST', body: datos });
+        const { reporte: hallado } = await pedir('/reportes', 201, {
+            ...comoAdmin, metodo: 'POST', body: { ...datos, tipo: 'ENCONTRADO' }
+        });
+        const seguimiento = `/reportes/${perdido.id_reporte}/seguimiento`;
+        const { coincidencias: [caso] } = await pedir(seguimiento, 200, comoEstudiante);
+        const ruta = `/coincidencias/${caso.id_coincidencia}`;
+        const nota = { nota: 'Se verificó la marca en el mango.' };
+        const decidir = { ...comoAdmin, metodo: 'PATCH', body: { decision: 'CONFIRMADA', ...nota } };
+        const entregar = { ...comoAdmin, metodo: 'POST', body: { entrega_realizada: true, ...nota } };
+        await pedir('/coincidencias', 403, comoEstudiante);
+        await pedir(ruta + '/revision', 409, decidir);
+        await pedir(ruta + '/entrega', 409, entregar);
+        await pedir(`/reportes/${perdido.id_reporte}/estado`, 400, {
+            ...comoAdmin, metodo: 'PATCH', body: { estado: 'RECUPERADO' }
+        });
+        await pedir(ruta + '/reclamo', 404, { ...comoAdmin, metodo: 'POST', body: { evidencia: 'Una marca bajo el mango.' } });
+        await pedir(ruta + '/reclamo', 201, { ...comoEstudiante, metodo: 'POST', body: { evidencia: 'Dos iniciales bajo el mango.' } });
+        const privado = await pedir(seguimiento, 200, comoEstudiante);
+        assert.equal(privado.coincidencias[0].reclamo_enviado, true);
+        assert.equal(JSON.stringify(privado).includes('Dos iniciales'), false);
+        const { casos } = await pedir('/coincidencias?estado=PENDIENTE', 200, comoAdmin);
+        assert.equal(casos.find(c => c.id_coincidencia === caso.id_coincidencia).evidencia, 'Dos iniciales bajo el mango.');
+        await pedir(ruta + '/revision', 200, decidir);
+        await pedir(ruta + '/revision', 409, decidir);
+        await pedir(ruta + '/entrega', 201, entregar);
+        await pedir(ruta + '/entrega', 409, entregar);
+        const final = await pedir(seguimiento, 200, comoEstudiante);
+        assert.equal(final.estado, 'RECUPERADO');
+        assert.deepEqual(final.historial.map(h => h.estado_nuevo), ['RECUPERADO', 'EN_REVISION']);
+        assert.ok(final.coincidencias[0].fecha_entrega);
+        assert.equal((await pedir(`/reportes/${hallado.id_reporte}`, 200, comoAdmin)).estado, 'RECUPERADO');
+        await pedir('/dashboard', 403, comoEstudiante);
+        const panel = await pedir('/dashboard?alcance=originales', 200, comoAdmin);
+        assert.ok(panel.indicadores.entregas >= 1);
+        assert.ok(panel.indicadores.recuperados >= 1);
+        assert.ok(panel.meses.some(mes => mes.entregas >= 1));
+        const temporal = await pedir('/dashboard?alcance=temporales', 200, comoAdmin);
+        assert.equal(temporal.indicadores.reportes, 0);
+        assert.equal(temporal.indicadores.entregas, 0);
+    });
+
+    await t.test('Aislamiento de origen y límite de intentos de acceso', async () => {
+        const permitido = await fetch(base + '/prueba-db', { headers: { Origin: 'http://127.0.0.1:5173' } });
+        assert.equal(permitido.headers.get('access-control-allow-origin'), 'http://127.0.0.1:5173');
+        assert.equal(permitido.headers.get('x-content-type-options'), 'nosniff');
+        const ajeno = await fetch(base + '/prueba-db', { headers: { Origin: 'https://ajeno.example' } });
+        assert.equal(ajeno.status, 403);
+        assert.equal(ajeno.headers.get('access-control-allow-origin'), null);
+        let respuesta;
+        for (let intento = 0; intento < 31; intento++) {
+            respuesta = await fetch(base + '/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+            });
+        }
+        assert.equal(respuesta.status, 429);
+        assert.ok(Number(respuesta.headers.get('retry-after')) > 0);
     });
 });

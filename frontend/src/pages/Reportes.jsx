@@ -2,6 +2,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 import './Reportes.css';
+import './Gestion.css';
+
+const busquedaNormalizada = texto => (texto || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const porPagina = 15;
 
 function Reportes({ token }) {
     const [reportes, setReportes] = useState([]);
@@ -24,7 +28,21 @@ function Reportes({ token }) {
     const [error, setError] = useState('');
     const [cargando, setCargando] = useState(false);
     const [procesandoDatos, setProcesandoDatos] = useState(false);
+    const [filtros, setFiltros] = useState({});
+    const [pagina, setPagina] = useState(1);
     const vencimiento = reportes.find(reporte => reporte.es_temporal)?.fecha_expiracion;
+    const termino = busquedaNormalizada(filtros.q?.trim());
+    const resultados = reportes.filter(reporte =>
+        (!termino || busquedaNormalizada(reporte.nombre_objeto).includes(termino))
+        && (!filtros.tipo || reporte.tipo === filtros.tipo)
+        && (!filtros.estado || reporte.estado === filtros.estado)
+        && (!filtros.categoria || String(reporte.id_categoria) === filtros.categoria)
+        && (!filtros.ubicacion || String(reporte.id_ubicacion) === filtros.ubicacion)
+        && (!filtros.evento || (filtros.evento === 'sin-evento' ? !reporte.id_evento : String(reporte.id_evento) === filtros.evento))
+        && (!filtros.desde || reporte.fecha_ocurrencia >= filtros.desde)
+        && (!filtros.hasta || reporte.fecha_ocurrencia <= filtros.hasta));
+    const paginas = Math.max(1, Math.ceil(resultados.length / porPagina));
+    const paginaActual = Math.min(pagina, paginas);
 
     const cargarDatos = useCallback(async () => {
         try {
@@ -384,6 +402,33 @@ function Reportes({ token }) {
 
             <div className="reporte-tabla">
                 <h3>Listado de reportes</h3>
+                <div className="gestion">
+                    <form className="gestion-filtros" onSubmit={e => {
+                        e.preventDefault();
+                        setFiltros(Object.fromEntries(new FormData(e.currentTarget)));
+                        setPagina(1);
+                    }} onReset={() => { setFiltros({}); setPagina(1); }}>
+                        <label>Objeto<input name="q" type="search" maxLength={150} /></label>
+                        <label>Tipo<select name="tipo"><option value="">Todos</option><option value="PERDIDO">Perdido</option><option value="ENCONTRADO">Encontrado</option></select></label>
+                        <label>Estado<select name="estado"><option value="">Todos</option>
+                            {['PUBLICADO', 'EN_REVISION', 'RECUPERADO', 'CERRADO'].map(valor =>
+                                <option key={valor} value={valor}>{valor.replace('_', ' ')}</option>)}
+                        </select></label>
+                        <label>Categoría<select name="categoria"><option value="">Todas</option>
+                            {categorias.map(c => <option key={c.id_categoria} value={c.id_categoria}>{c.nombre}</option>)}
+                        </select></label>
+                        <label>Ubicación<select name="ubicacion"><option value="">Todas</option>
+                            {ubicaciones.map(u => <option key={u.id_ubicacion} value={u.id_ubicacion}>{u.nombre}</option>)}
+                        </select></label>
+                        <label>Evento<select name="evento"><option value="">Todos</option><option value="sin-evento">Sin evento</option>
+                            {eventos.map(e => <option key={e.id_evento} value={e.id_evento}>{e.nombre}</option>)}
+                        </select></label>
+                        <label>Desde<input type="date" name="desde" /></label>
+                        <label>Hasta<input type="date" name="hasta" /></label>
+                        <button className="gestion-primario">Aplicar filtros</button>
+                        <button type="reset">Restablecer</button>
+                    </form>
+                </div>
 
                 <div className="tabla-scroll">
                     <table>
@@ -403,7 +448,7 @@ function Reportes({ token }) {
                         </thead>
 
                         <tbody>
-                            {reportes.map(reporte => (
+                            {resultados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina).map(reporte => (
                                 <tr key={reporte.id_reporte}>
                                     <td>{reporte.id_reporte}</td>
                                     <td>
@@ -438,7 +483,7 @@ function Reportes({ token }) {
                                             >
                                                 <option value="PUBLICADO">Publicado</option>
                                                 <option value="EN_REVISION">En revisión</option>
-                                                <option value="RECUPERADO">Recuperado</option>
+                                                {reporte.estado === 'RECUPERADO' && <option value="RECUPERADO" disabled>Recuperado</option>}
                                                 <option value="CERRADO">Cerrado</option>
                                             </select>
                                         </div>
@@ -446,14 +491,19 @@ function Reportes({ token }) {
                                 </tr>
                             ))}
 
-                            {reportes.length === 0 && (
+                            {resultados.length === 0 && (
                                 <tr>
-                                    <td colSpan="10">No hay reportes registrados.</td>
+                                    <td colSpan="10">No hay reportes para los filtros seleccionados.</td>
                                 </tr>
                             )}
                         </tbody>
                     </table>
                 </div>
+                {paginas > 1 && <nav className="gestion gestion-acciones" aria-label="Páginas de reportes">
+                    <button onClick={() => setPagina(paginaActual - 1)} disabled={paginaActual === 1}>Anterior</button>
+                    <span>Página {paginaActual} de {paginas}</span>
+                    <button onClick={() => setPagina(paginaActual + 1)} disabled={paginaActual >= paginas}>Siguiente</button>
+                </nav>}
             </div>
         </div>
     );

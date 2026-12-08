@@ -7,6 +7,8 @@ import Eventos from './pages/Eventos';
 import Usuarios from './pages/Usuarios';
 import Reportes from './pages/Reportes';
 import PortalEstudiante from './pages/PortalEstudiante';
+import Coincidencias from './pages/Coincidencias';
+import Dashboard from './pages/Dashboard';
 import './App.css';
 
 function App() {
@@ -45,7 +47,8 @@ function App() {
         'Ubicaciones',
         'Eventos',
         'Usuarios',
-        'Reportes'
+        'Reportes',
+        'Coincidencias'
     ];
 
     if (!token || !usuario) {
@@ -68,17 +71,17 @@ function App() {
             <aside className="sidebar">
                 <div className="sidebar-logo">
                     <h2>EncuentraU</h2>
-                    <span>Administración MVC</span>
+                    <span>Gestión del campus</span>
                 </div>
 
-                <nav>
+                <nav aria-label="Panel administrativo">
                     {opciones.map((opcion) => (
                         <button
                             key={opcion}
                             className={seccion === opcion ? 'menu-activo' : ''}
+                            aria-current={seccion === opcion ? 'page' : undefined}
                             onClick={() => setSeccion(opcion)}
                         >
-                            {opcion === 'Inicio' ? '⌂' : '●'}
                             <span>{opcion}</span>
                         </button>
                     ))}
@@ -111,26 +114,7 @@ function App() {
 
                 <section className="admin-content">
                     {seccion === 'Inicio' ? (
-                        <>
-                            <h2>¡Bienvenido a EncuentraU!</h2>
-                            <p>
-                                Administra la información del sistema desde
-                                este panel.
-                            </p>
-
-                            <div className="dashboard-grid">
-                                {opciones.slice(1).map((opcion) => (
-                                    <button
-                                        className="dashboard-card"
-                                        key={opcion}
-                                        onClick={() => setSeccion(opcion)}
-                                    >
-                                        <h3>{opcion}</h3>
-                                        <span>Administrar información →</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </>
+                        <Dashboard token={token} onSeccion={setSeccion} />
                     ) : seccion === 'Categorías' ? (
                         <Categorias token={token} />
                     ) : seccion === 'Ubicaciones' ? (
@@ -141,6 +125,8 @@ function App() {
                         <Usuarios token={token} />
                     ) : seccion === 'Reportes' ? (
                         <Reportes token={token} />
+                    ) : seccion === 'Coincidencias' ? (
+                        <Coincidencias token={token} />
                     ) : null}
                 </section>
             </main>
