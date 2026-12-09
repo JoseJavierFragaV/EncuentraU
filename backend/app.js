@@ -42,13 +42,16 @@ app.get('/', (req, res) => {
     });
 });
 
+let ultimaLimpieza = null;
+
 app.get('/api/prueba-db', async (req, res) => {
     try {
         const resultado = await pool.query('SELECT NOW()');
 
         res.json({
             mensaje: 'Conexion con PostgreSQL exitosa',
-            fecha: resultado.rows[0].now
+            fecha: resultado.rows[0].now,
+            ultima_limpieza: ultimaLimpieza
         });
     } catch (error) {
         console.error('Error PostgreSQL:', error.code || error.name);
@@ -83,6 +86,7 @@ const PORT = process.env.PORT || 3000;
 const retirarDatosVencidos = async () => {
     try {
         await limpiarDatos(true);
+        ultimaLimpieza = new Date().toISOString();
     } catch (error) {
         console.error('Error al retirar datos temporales vencidos:', error.code || error.name);
     }

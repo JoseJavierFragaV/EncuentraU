@@ -1,0 +1,35 @@
+name: Limpieza de cargas temporales
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/limpieza-temporales.yml'
+
+permissions: {}
+
+jobs:
+  comprobar-limpieza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Activar el servicio y comprobar la limpieza
+        shell: bash
+        run: |
+          endpoint=https://encuentrau-w6un.onrender.com/api/prueba-db
+          for intento in {1..20}; do
+            if respuesta=$(curl --fail --silent --show-error --max-time 8 "$endpoint") &&
+              echo "$respuesta" | jq -e '
+                def fecha: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601;
+                (.fecha | fecha) - (.ultima_limpieza | fecha) | . >= 0 and . <= 120
+              ' >/dev/null 2>&1; then
+              echo "Limpieza confirmada: $(echo "$respuesta" | jq -r .ultima_limpieza)"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo '::error::No se confirmó una ejecución reciente de la limpieza de EncuentraU.'
+          exit 1

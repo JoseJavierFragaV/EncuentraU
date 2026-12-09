@@ -99,7 +99,7 @@ El 8 de diciembre de 2026 se publicó `2ff8df9` desde `main` en GitHub, Render y
 - [x] Añadir límites de intentos, CORS por origen, validación de configuración JWT y documentación del modelo y la API.
 - [x] Aplicar las migraciones pendientes y publicar en servicios externos con autorización.
 - [x] Preparar la función programable `backend/functions/limpiarVencidos.mjs`. Verificar que exige una invocación autenticada por Neon, retira solo datos vencidos y puede volver a ejecutarse sin borrar el original ni el temporal vigente.
-- [ ] Desplegar la función y crear el disparador periódico en Neon. Se inició el flujo de autenticación para emitir la clave temporal autorizada, limitada al proyecto EncuentraU. [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8)
+- [ ] Activar y verificar una tarea externa de limpieza. La autorización del CLI de Neon caducó. La alternativa local, pendiente de autorización para publicarla, activa Render una vez por hora desde GitHub Actions y confirma una ejecución reciente mediante `/api/prueba-db`. No requiere credenciales en GitHub. [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8)
 - [ ] Grabar el video de presentación.
 
 ## Evidencia de Progreso 2 · 9 de diciembre de 2026
