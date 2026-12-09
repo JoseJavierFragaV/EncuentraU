@@ -7,14 +7,14 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 | Fase | Estado | Alcance |
 | --- | --- | --- |
 | 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
-| 2. Carga temporal | Verificada localmente. Publicación pendiente | Aislamiento, expiración, limpieza segura, pruebas locales, tarea programada y publicación autorizada |
+| 2. Carga temporal | Publicada y verificada localmente | Aislamiento, expiración y limpieza automática al iniciar el servidor. Tarea externa pendiente |
 | 3. Portal estudiantil | Implementada y verificada localmente | Registro, perfil, navegación por rol, reportes propios, búsqueda y consulta de seguimiento |
 | 4. Reportes | Verificada localmente | Filtros combinables, paginación, formularios y edición por propietario |
 | 5. Coincidencias | Verificada localmente | Cruce, recálculo, escala del 1 al 5 y revisión administrativa |
 | 6. Recuperación | Verificada localmente | Reclamo privado, validación, entrega única, estados e historial |
 | 7. Dashboard | Verificada localmente | Indicadores, agrupaciones y filtros de PostgreSQL |
 | 8. Diseño visual | Verificada localmente | Navegación administrativa y portal estudiantil adaptables |
-| 9. Seguridad y entrega | Verificación local completada | Pruebas, documentación y paquete local. Publicación y video pendientes |
+| 9. Seguridad y entrega | Publicada y verificada en la web | Pruebas locales y validación web de ambos roles. Tarea de limpieza externa y video pendientes |
 
 ## Auditoría inicial del 26 de noviembre de 2026
 
@@ -24,9 +24,9 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 - [x] Comprobar que los puertos locales habituales no tenían servicios escuchando durante la auditoría. Se usará un PostgreSQL aislado con datos ficticios para las pruebas.
 - [x] Verificar los permisos de ambos roles y el ciclo completo con PostgreSQL 18.6.
 - [x] Preparar las migraciones y documentar el orden de despliegue.
-- [ ] Con autorización, probar en una rama aislada de Neon, aplicar las migraciones pendientes en producción, subir a GitHub y desplegar en Render y Vercel.
+- [x] Probar en una rama aislada de Neon, aplicar las migraciones autorizadas en producción, subir a GitHub y desplegar en Render y Vercel.
 - [ ] Configurar una tarea independiente que retire lotes vencidos durante la suspensión de Render y verificar su ejecución con el entorno publicado.
-- [ ] Verificar en internet ambos roles y los botones.
+- [x] Verificar en internet ambos roles para el flujo principal de reportes, coincidencias, reclamos y entregas.
 
 ## Hallazgos y decisiones de la Fase 2
 
@@ -47,14 +47,27 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 
 ## Despliegue
 
-Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembre. Esta comprobación corresponde a los servicios actuales. La consola de Neon solicita iniciar sesión. La migración y publicación de la Fase 2 siguen pendientes. El backend de esta fase requiere ejecutar primero la 002 en su base de datos, por lo que el commit local se conserva mientras se habilita el acceso a Neon.
+El 8 de diciembre de 2026 se publicó `2ff8df9` desde `main` en GitHub, Render y Vercel. La versión anterior `8623fad` devolvía HTTP 404 en `/api/coincidencias`. La versión publicada devuelve HTTP 401 sin sesión y la comprobación de base devuelve HTTP 200.
+
+- [x] Verificar los servicios públicos y la versión de `main` en GitHub.
+- [x] Crear `prueba-migraciones-encuentrau` en Neon con el esquema de `production`, sin copiar datos. Ejecutar `001`, `002` y `003`. El editor verificó la tabla de carga, la de reclamos, la función de limpieza, seis disparadores y tres columnas de revisión. La rama temporal vence el 9 de diciembre de 2026 a las 12:17 (Ecuador continental).
+- [x] Consultar `production` en solo lectura. Faltan las tres migraciones y antes de aplicarlas se observaron tres usuarios y un reporte.
+- [x] Aplicar `001`, `002` y `003` en producción en una sola transacción autorizada. Verificar el commit, seis disparadores y tres columnas de revisión. Los tres usuarios y el reporte existentes conservaron sus conteos y no había registros temporales.
+- [x] Confirmar que Render y Vercel publican desde `main` del mismo repositorio. Guardar `CORS_ORIGINS` con el dominio público y `NODE_ENV=production` en Render mediante **Save only**, sin lanzar otro despliegue. Verificar que el frontend publicado apunta a la URL pública correcta de la API y que `VITE_API_URL` está configurada en producción.
+- [x] Publicar desde GitHub después de preparar la base y confirmar el commit activo en Render y Vercel.
+- [x] Confirmar `/api/prueba-db` con HTTP 200, `/api/coincidencias` sin sesión con HTTP 401 y CORS desde el dominio de Vercel. Verificar en navegador el registro, el inicio de sesión y tres filtros combinados con una cuenta estudiantil.
+- [x] Abrir el panel con el administrador de prueba en una base local aislada. Verificar Inicio, Reportes, Usuarios y Coincidencias, incluida la escala visible de 4,9, 4,2 y 3,7 sobre 5 en los ejemplos locales.
+- [x] Verificar el ingreso del administrador de prueba web, la carga de Inicio y el rechazo de acceso estudiantil a la lista administrativa de coincidencias.
+- [x] Aplicar `004_unicidad_recuperacion.sql` en producción con autorización. La corrección añadió la unicidad del par de reportes y la unicidad de la entrega. Neon confirmó ambas restricciones tras la transacción. [EU-6](https://jjfv2705204.atlassian.net/browse/EU-6)
+- [x] Verificar en la web el caso ficticio `39cfbec7`. Los reportes 2 y 4 generaron la coincidencia 1 de 5 sobre 5. Se envió el reclamo, se confirmó la coincidencia, se registró la entrega y se rechazó una segunda entrega. Ambos reportes quedaron Recuperados y la interfaz mostró «Entregada · 5 de 5». [EU-7](https://jjfv2705204.atlassian.net/browse/EU-7)
+- [ ] Revisar en el catálogo publicado los rótulos con errores de codificación.
 
 ## Avance para la entrega del 26 de noviembre
 
 - [x] Preparar `backend/scripts/iniciarEncuentraU.js` para lanzar la aplicación con un PostgreSQL descartable, un administrador ficticio y un reporte de referencia.
 - [x] Recorrer la interfaz real en el navegador. Se verificó el paso de 1 a 101 reportes, 100 etiquetas de dato temporal, 50 cuentas temporales, el vencimiento visible y la vuelta a 1 reporte tras limpiar.
 - [x] Documentar en el README cómo repetir la demostración.
-- [ ] Completar la publicación cuando esté disponible el acceso a Neon. La versión local de la Fase 2 sigue siendo la demostración principal para la entrega.
+- [x] Publicar la actualización. El entorno local se conserva para demostraciones con datos de ejemplo.
 
 ## Fase 3. Portal estudiantil
 
@@ -84,5 +97,12 @@ Los enlaces públicos de Vercel y Render respondieron HTTP 200 el 26 de noviembr
 - [x] Separar originales y temporales en el panel. El lote incluye 50 estudiantes ficticios, 100 reportes, 25 coincidencias, 15 entregas y 100 movimientos.
 - [x] Probar en navegador la escala, los filtros combinados, el reclamo privado, la confirmación y una entrega registrada. Verificar el panel a ancho móvil.
 - [x] Añadir límites de intentos, CORS por origen, validación de configuración JWT y documentación del modelo y la API.
-- [ ] Aplicar las migraciones pendientes y publicar en servicios externos con autorización. La tarea de vencimiento está preparada como comando independiente para configurar en ese entorno.
+- [x] Aplicar las migraciones pendientes y publicar en servicios externos con autorización.
+- [x] Preparar la función programable `backend/functions/limpiarVencidos.mjs`. Verificar que exige una invocación autenticada por Neon, retira solo datos vencidos y puede volver a ejecutarse sin borrar el original ni el temporal vigente.
+- [ ] Desplegar la función y crear el disparador periódico en Neon. Se inició el flujo de autenticación para emitir la clave temporal autorizada, limitada al proyecto EncuentraU. [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8)
 - [ ] Grabar el video de presentación.
+
+## Evidencia de Progreso 2 · 9 de diciembre de 2026
+
+- [x] Crear el [tablero Kanban de EncuentraU](https://jjfv2705204.atlassian.net/jira/software/projects/EU/boards/34) con ocho actividades que documentan el avance real del CORE MVC.
+- [x] Adjuntar dos capturas, del tablero y del detalle de coincidencias, en [EU-1](https://jjfv2705204.atlassian.net/browse/EU-1). La actividad incluye el enlace permanente al código publicado.

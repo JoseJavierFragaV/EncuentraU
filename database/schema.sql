@@ -497,4 +497,5 @@ ALTER TABLE ONLY public.reporte
 \ir migrations/001_carga_inicial.sql
 \ir migrations/002_expiracion_carga_inicial.sql
 \ir migrations/003_recuperacion.sql
+\ir migrations/004_unicidad_recuperacion.sql
 
