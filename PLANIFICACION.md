@@ -7,14 +7,14 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 | Fase | Estado | Alcance |
 | --- | --- | --- |
 | 1. Organización | Completada para la versión base | Repositorio, esquema limpio, configuración local y despliegue inicial documentado |
-| 2. Carga temporal | Publicada y verificada localmente | Aislamiento, expiración y limpieza automática al iniciar el servidor. Tarea externa pendiente |
+| 2. Carga temporal | Publicada y verificada | Aislamiento, expiración y limpieza automática. GitHub Actions reactiva Render cada hora y confirma la ejecución |
 | 3. Portal estudiantil | Implementada y verificada localmente | Registro, perfil, navegación por rol, reportes propios, búsqueda y consulta de seguimiento |
 | 4. Reportes | Verificada localmente | Filtros combinables, paginación, formularios y edición por propietario |
 | 5. Coincidencias | Verificada localmente | Cruce, recálculo, escala del 1 al 5 y revisión administrativa |
 | 6. Recuperación | Verificada localmente | Reclamo privado, validación, entrega única, estados e historial |
 | 7. Dashboard | Verificada localmente | Indicadores, agrupaciones y filtros de PostgreSQL |
 | 8. Diseño visual | Verificada localmente | Navegación administrativa y portal estudiantil adaptables |
-| 9. Seguridad y entrega | Publicada y verificada en la web | Pruebas locales y validación web de ambos roles. Tarea de limpieza externa y video pendientes |
+| 9. Seguridad y entrega | Publicada y verificada en la web | Pruebas locales, validación web de ambos roles y tarea horaria. Video pendiente |
 
 ## Auditoría inicial del 26 de noviembre de 2026
 
@@ -25,7 +25,7 @@ Plataforma universitaria para reportar, encontrar y recuperar objetos. El proyec
 - [x] Verificar los permisos de ambos roles y el ciclo completo con PostgreSQL 18.6.
 - [x] Preparar las migraciones y documentar el orden de despliegue.
 - [x] Probar en una rama aislada de Neon, aplicar las migraciones autorizadas en producción, subir a GitHub y desplegar en Render y Vercel.
-- [ ] Configurar una tarea independiente que retire lotes vencidos durante la suspensión de Render y verificar su ejecución con el entorno publicado.
+- [x] Configurar GitHub Actions para reactivar Render cada hora y verificar una ejecución exitosa de la limpieza publicada.
 - [x] Verificar en internet ambos roles para el flujo principal de reportes, coincidencias, reclamos y entregas.
 
 ## Hallazgos y decisiones de la Fase 2
@@ -99,10 +99,11 @@ El 8 de diciembre de 2026 se publicó `2ff8df9` desde `main` en GitHub, Render y
 - [x] Añadir límites de intentos, CORS por origen, validación de configuración JWT y documentación del modelo y la API.
 - [x] Aplicar las migraciones pendientes y publicar en servicios externos con autorización.
 - [x] Preparar la función programable `backend/functions/limpiarVencidos.mjs`. Verificar que exige una invocación autenticada por Neon, retira solo datos vencidos y puede volver a ejecutarse sin borrar el original ni el temporal vigente.
-- [ ] Activar y verificar una tarea externa de limpieza. La autorización del CLI de Neon caducó. La alternativa local, pendiente de autorización para publicarla, activa Render una vez por hora desde GitHub Actions y confirma una ejecución reciente mediante `/api/prueba-db`. No requiere credenciales en GitHub. [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8)
+- [x] Activar y verificar la tarea horaria autorizada. GitHub Actions reactiva Render al minuto 17 de cada hora y consulta `/api/mantenimiento/limpieza`. La ejecución inicial del 9 de diciembre confirmó la limpieza a las 12:57:19, hora de Ecuador. La tarea depende de que Render pueda arrancar y no utiliza claves de GitHub ni de Neon. [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8) · [Ejecución exitosa](https://github.com/JoseJavierFragaV/EncuentraU/actions/runs/48367859649)
 - [ ] Grabar el video de presentación.
 
 ## Evidencia de Progreso 2 · 9 de diciembre de 2026
 
 - [x] Crear el [tablero Kanban de EncuentraU](https://jjfv2705204.atlassian.net/jira/software/projects/EU/boards/34) con ocho actividades que documentan el avance real del CORE MVC.
 - [x] Adjuntar dos capturas, del tablero y del detalle de coincidencias, en [EU-1](https://jjfv2705204.atlassian.net/browse/EU-1). La actividad incluye el enlace permanente al código publicado.
+- [x] Verificar las ocho actividades en **Listo** y adjuntar las capturas actualizadas de Lista y Tablero en [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8).
