@@ -19,14 +19,11 @@ jobs:
       - name: Activar el servicio y comprobar la limpieza
         shell: bash
         run: |
-          endpoint=https://encuentrau-w6un.onrender.com/api/prueba-db
+          endpoint=https://encuentrau-w6un.onrender.com/api/mantenimiento/limpieza
           for intento in {1..20}; do
             if respuesta=$(curl --fail --silent --show-error --max-time 8 "$endpoint") &&
-              echo "$respuesta" | jq -e '
-                def fecha: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601;
-                (.fecha | fecha) - (.ultima_limpieza | fecha) | . >= 0 and . <= 120
-              ' >/dev/null 2>&1; then
-              echo "Limpieza confirmada: $(echo "$respuesta" | jq -r .ultima_limpieza)"
+              fecha=$(jq -er 'select(.estado == "verificada") | .ultima_limpieza | strings' <<< "$respuesta"); then
+              echo "Limpieza confirmada: $fecha"
               exit 0
             fi
             sleep 8

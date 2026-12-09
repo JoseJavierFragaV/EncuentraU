@@ -42,7 +42,15 @@ app.get('/', (req, res) => {
     });
 });
 
-let ultimaLimpieza = null;
+let ultimaLimpieza = 0;
+
+app.get('/api/mantenimiento/limpieza', (req, res) => {
+    if (!ultimaLimpieza || Date.now() - ultimaLimpieza > 120_000) {
+        return res.status(503).json({ estado: 'pendiente' });
+    }
+
+    return res.json({ estado: 'verificada', ultima_limpieza: new Date(ultimaLimpieza).toISOString() });
+});
 
 app.get('/api/prueba-db', async (req, res) => {
     try {
@@ -50,8 +58,7 @@ app.get('/api/prueba-db', async (req, res) => {
 
         res.json({
             mensaje: 'Conexion con PostgreSQL exitosa',
-            fecha: resultado.rows[0].now,
-            ultima_limpieza: ultimaLimpieza
+            fecha: resultado.rows[0].now
         });
     } catch (error) {
         console.error('Error PostgreSQL:', error.code || error.name);
@@ -86,7 +93,7 @@ const PORT = process.env.PORT || 3000;
 const retirarDatosVencidos = async () => {
     try {
         await limpiarDatos(true);
-        ultimaLimpieza = new Date().toISOString();
+        ultimaLimpieza = Date.now();
     } catch (error) {
         console.error('Error al retirar datos temporales vencidos:', error.code || error.name);
     }
