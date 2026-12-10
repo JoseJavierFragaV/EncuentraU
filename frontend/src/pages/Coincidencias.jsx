@@ -33,8 +33,8 @@ function Revision({ caso, token, actualizar }) {
 
     return <article className="gestion-panel">
         <div className="gestion-cabecera">
-            <h3>{caso.perdido} / {caso.encontrado}</h3>
-            <span className="gestion-insignia">{caso.fecha_entrega ? 'Entregada' : etiquetas[caso.estado]} · <NivelCoincidencia nivel={caso.nivel} /></span>
+            <h3>{caso.perdido === caso.encontrado ? caso.perdido : `${caso.perdido} / ${caso.encontrado}`}</h3>
+            <span className="gestion-insignia">{caso.es_temporal && 'Temporal · '}{caso.fecha_entrega ? 'Entregada' : etiquetas[caso.estado]} · <NivelCoincidencia nivel={caso.nivel} /></span>
         </div>
         <DesgloseCoincidencia datos={caso.criterios} />
         <details>
@@ -44,11 +44,11 @@ function Revision({ caso, token, actualizar }) {
                 <div><h4>Encontrado #{caso.id_reporte_encontrado}</h4><p>{caso.descripcion_encontrado}</p><p>{caso.caracteristicas_encontrado}</p></div>
             </div>
             <p><b>Información del propietario</b></p>
-            <p>{caso.nombre_propietario} · {caso.correo_propietario}</p>
-            <p>{caso.evidencia || 'Todavía no se ha enviado una solicitud de recuperación.'}</p>
+            <p>{caso.nombre_propietario}{!caso.es_temporal && ` · ${caso.correo_propietario}`}</p>
+            {!caso.es_temporal && <p>{caso.evidencia || 'Todavía no se ha enviado una solicitud de recuperación.'}</p>}
             {caso.nota_revision && <p><b>Nota de revisión:</b> {caso.nota_revision}</p>}
         </details>
-        {caso.estado !== 'RECHAZADA' && !caso.fecha_entrega && <form className="gestion-form" onSubmit={guardar}>
+        {!caso.es_temporal && caso.estado !== 'RECHAZADA' && !caso.fecha_entrega && <form className="gestion-form" onSubmit={guardar}>
             <label>{caso.estado === 'PENDIENTE' ? 'Motivo y comprobación de la decisión' : 'Constancia de entrega'}
                 <textarea name="nota" rows="2" minLength={8} maxLength={1000} required />
             </label>
@@ -65,21 +65,22 @@ function Revision({ caso, token, actualizar }) {
 }
 
 export default function Coincidencias({ token }) {
-    const [filtro, setFiltro] = useState('PENDIENTE');
+    const [filtro, setFiltro] = useState('');
+    const [alcance, setAlcance] = useState('todos');
     const [pagina, setPagina] = useState(1);
     const [revision, setRevision] = useState(0);
     const [respuesta, setRespuesta] = useState(null);
     const [mensaje, setMensaje] = useState('');
-    const clave = `${filtro}:${pagina}:${revision}`;
+    const clave = `${filtro}:${alcance}:${pagina}:${revision}`;
     useEffect(() => {
         const solicitud = new AbortController();
-        const consulta = new URLSearchParams({ pagina });
+        const consulta = new URLSearchParams({ pagina, alcance });
         if (filtro) consulta.set('estado', filtro);
         apiRequest(`/coincidencias?${consulta}`, { signal: solicitud.signal }, token)
             .then(datos => { if (!solicitud.signal.aborted) setRespuesta({ clave, datos }); })
             .catch(error => { if (!solicitud.signal.aborted) setRespuesta({ clave, error: error.message }); });
         return () => solicitud.abort();
-    }, [token, filtro, pagina, clave]);
+    }, [token, filtro, alcance, pagina, clave]);
 
     const actual = respuesta?.clave === clave ? respuesta : null;
     function actualizar(texto) {
@@ -91,10 +92,17 @@ export default function Coincidencias({ token }) {
     return <section className="gestion">
         <header className="gestion-cabecera">
             <div><h2>Revisión de coincidencias</h2><p>Compara los reportes, verifica la propiedad y documenta la entrega.</p></div>
-            <label>Estado<select value={filtro} onChange={e => { setFiltro(e.target.value); setPagina(1); setMensaje(''); }}>
-                <option value="">Todos</option>
-                {Object.entries(etiquetas).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-            </select></label>
+            <div className="gestion-acciones">
+                <label>Estado<select value={filtro} onChange={e => { setFiltro(e.target.value); setPagina(1); setMensaje(''); }}>
+                    <option value="">Todos</option>
+                    {Object.entries(etiquetas).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+                </select></label>
+                <label>Origen<select value={alcance} onChange={e => { setAlcance(e.target.value); setPagina(1); setMensaje(''); }}>
+                    <option value="todos">Todos</option>
+                    <option value="originales">Originales</option>
+                    <option value="temporales">Temporales</option>
+                </select></label>
+            </div>
         </header>
         {mensaje && <p role="status" className="gestion-aviso">{mensaje}</p>}
         {!actual && <p role="status">Cargando coincidencias…</p>}

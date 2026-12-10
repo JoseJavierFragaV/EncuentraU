@@ -107,3 +107,10 @@ El 8 de diciembre de 2026 se publicó `2ff8df9` desde `main` en GitHub, Render y
 - [x] Crear el [tablero Kanban de EncuentraU](https://jjfv2705204.atlassian.net/jira/software/projects/EU/boards/34) con ocho actividades que documentan el avance real del CORE MVC.
 - [x] Adjuntar dos capturas, del tablero y del detalle de coincidencias, en [EU-1](https://jjfv2705204.atlassian.net/browse/EU-1). La actividad incluye el enlace permanente al código publicado.
 - [x] Verificar las ocho actividades en **Listo** y adjuntar las capturas actualizadas de Lista y Tablero en [EU-8](https://jjfv2705204.atlassian.net/browse/EU-8).
+
+## Coincidencias de la carga temporal · 10 de diciembre de 2026
+
+- [x] Identificar que el módulo administrativo excluía todos los casos temporales aunque la carga ya generaba los reportes y coincidencias.
+- [x] Mostrar coincidencias vigentes con un filtro por origen y un acceso desde **Reportes**. Mantener el aislamiento de los casos temporales y generar 35 coincidencias con descripciones similares a las de reportes del campus.
+- [x] Verificar las nueve pruebas de integración, incluida la visibilidad de 35 coincidencias administrativas, filtros, paginación y ocultamiento tras vencer.
+- [x] Corregir el texto visible del caso del estuche y verificar que siguen registrados ambos reportes recuperados y la entrega.

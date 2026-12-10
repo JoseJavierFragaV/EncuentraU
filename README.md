@@ -174,7 +174,7 @@ La conexión entre estos servicios permite utilizar la aplicación desde interne
 
 ### Carga temporal de datos
 
-En el panel administrativo, **Cargar datos** crea 50 estudiantes ficticios y 100 reportes. **Limpiar datos** elimina ese lote y sus relaciones temporales. Se requiere una ubicación activa y las categorías activas Tecnología, Documentos, Accesorios, Prendas de vestir y Otros.
+En el panel administrativo, **Cargar datos** crea 50 estudiantes ficticios, 100 reportes y 35 coincidencias. Desde **Ver coincidencias**, el filtro **Origen** permite mostrar los casos temporales. Estos casos se pueden consultar y no admiten revisión ni entrega. **Limpiar datos** elimina ese lote y sus relaciones temporales. Se requiere una ubicación activa y las categorías activas Tecnología, Documentos, Accesorios, Prendas de vestir y Otros.
 
 PostgreSQL guarda el vencimiento del lote. A las 24 horas, la API deja de mostrar esos registros incluso a administradores. El backend intenta retirarlos al iniciar y cada minuto mientras está activo. Si Render se suspende, el próximo arranque retira los vencidos. La función `SELECT * FROM public.limpiar_carga_inicial(true);` permite programar esa retirada sin depender del servidor web.
 

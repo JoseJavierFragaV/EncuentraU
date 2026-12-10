@@ -59,7 +59,7 @@ Todas las operaciones protegidas reciben `Authorization: Bearer <token>`.
 | `GET /api/reportes/:id/seguimiento` | Historial y coincidencias de un reporte propio. |
 | `PATCH /api/reportes/:id/estado` | Cambios manuales de estado por administración. |
 | `POST /api/coincidencias/:id/reclamo` | El propietario del reporte perdido envía el campo `evidencia`. |
-| `GET /api/coincidencias` | Administración. Admite `estado` y `pagina`. |
+| `GET /api/coincidencias` | Administración. Admite `estado`, `pagina` y `alcance` (`todos`, `originales`, `temporales`). Los casos temporales se muestran hasta que vence el lote. |
 | `PATCH /api/coincidencias/:id/revision` | Administración. Recibe `decision` y `nota`. |
 | `POST /api/coincidencias/:id/entrega` | Administración. Recibe `nota` y `entrega_realizada: true`. |
 | `GET /api/dashboard` | Administración. Admite `desde`, `hasta` y `alcance`. |

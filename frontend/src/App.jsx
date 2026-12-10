@@ -124,7 +124,7 @@ function App() {
                     ) : seccion === 'Usuarios' ? (
                         <Usuarios token={token} />
                     ) : seccion === 'Reportes' ? (
-                        <Reportes token={token} />
+                        <Reportes token={token} onVerCoincidencias={() => setSeccion('Coincidencias')} />
                     ) : seccion === 'Coincidencias' ? (
                         <Coincidencias token={token} />
                     ) : null}

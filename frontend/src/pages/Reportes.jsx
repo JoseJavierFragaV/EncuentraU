@@ -7,7 +7,7 @@ import './Gestion.css';
 const busquedaNormalizada = texto => (texto || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const porPagina = 15;
 
-function Reportes({ token }) {
+function Reportes({ token, onVerCoincidencias }) {
     const [reportes, setReportes] = useState([]);
     const [categorias, setCategorias] = useState([]);
     const [ubicaciones, setUbicaciones] = useState([]);
@@ -195,7 +195,9 @@ function Reportes({ token }) {
                 limpiarFormulario();
             }
 
-            setMensaje(resultado.mensaje);
+            setMensaje(resultado.coincidencias
+                ? `${resultado.reportes} reportes y ${resultado.coincidencias} coincidencias cargados.`
+                : resultado.mensaje);
             await cargarDatos();
 
         } catch (error) {
@@ -258,6 +260,9 @@ function Reportes({ token }) {
                 >
                     Limpiar datos
                 </button>
+                {vencimiento && <button type="button" className="btn-cargar-datos" onClick={onVerCoincidencias}>
+                    Ver coincidencias
+                </button>}
             </div>
             <p>Los reportes de esta carga solo se muestran al personal administrador.</p>
             {(procesandoDatos || vencimiento) && (

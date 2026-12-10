@@ -3,15 +3,15 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
 const nombres = [
-    'Mateo', 'Camila', 'Sebastian', 'Valentina',
-    'Nicolas', 'Daniela', 'Alejandro', 'Sofia',
+    'Mateo', 'Camila', 'Sebastián', 'Valentina',
+    'Nicolás', 'Daniela', 'Alejandro', 'Sofía',
     'Gabriel', 'Isabella'
 ];
 
 const apellidos = [
     'Andrade', 'Cevallos', 'Morales', 'Herrera',
     'Torres', 'Vargas', 'Mendoza', 'Paredes',
-    'Rodriguez', 'Espinosa'
+    'Rodríguez', 'Espinosa'
 ];
 
 const objetos = [
@@ -20,7 +20,7 @@ const objetos = [
     ['Mochila Nike', 'Negro', 'Mochila con dos compartimentos', 'Accesorios'],
     ['Botella térmica', 'Azul', 'Botella metálica de 750 ml', 'Otros'],
     ['Cargador USB-C', 'Blanco', 'Cargador con cable de un metro', 'Tecnología'],
-    ['Billetera de cuero', 'Cafe', 'Billetera con varios compartimentos', 'Accesorios'],
+    ['Billetera de cuero', 'Café', 'Billetera con varios compartimentos', 'Accesorios'],
     ['Carnet universitario', 'Blanco', 'Credencial con fotografía', 'Documentos'],
     ['Chaqueta Adidas', 'Gris', 'Chaqueta deportiva talla M', 'Prendas de vestir'],
     ['Memoria USB Kingston', 'Rojo', 'Memoria USB de 64 GB', 'Tecnología'],
@@ -29,7 +29,27 @@ const objetos = [
     ['Llaves de vehículo', 'Negro', 'Llavero con dos llaves', 'Accesorios'],
     ['Audífonos JBL', 'Azul', 'Audífonos inalámbricos', 'Tecnología'],
     ['Paraguas plegable', 'Negro', 'Paraguas pequeño con funda', 'Accesorios'],
-    ['Sudadera Puma', 'Azul', 'Sudadera con capucha', 'Prendas de vestir']
+    ['Sudadera Puma', 'Azul', 'Sudadera con capucha', 'Prendas de vestir'],
+    ['Estuche de tela violeta', 'Violeta', 'Cremallera plateada y bordado de estrella naranja', 'Accesorios'],
+    ['Libro de cálculo', 'Azul', 'Ejemplar de tapa blanda con una pestaña amarilla', 'Otros'],
+    ['Termo de café', 'Gris', 'Tapa de rosca y base de silicona', 'Otros'],
+    ['Bufanda tejida', 'Granate', 'Bufanda con flecos cortos', 'Prendas de vestir'],
+    ['Tarjeta de transporte', 'Verde', 'Tarjeta en un portadocumentos transparente', 'Documentos'],
+    ['Ratón inalámbrico', 'Gris', 'Botón lateral y compartimento USB', 'Tecnología'],
+    ['Gorra de lona', 'Beige', 'Hebilla metálica y visera curva', 'Prendas de vestir'],
+    ['Agenda semanal', 'Lila', 'Encuadernación en espiral y cinta azul', 'Otros'],
+    ['Portaminas metálico', 'Plateado', 'Pinza negra y goma blanca', 'Otros'],
+    ['Bolsa deportiva', 'Verde', 'Correa ajustable y bolsillo lateral', 'Accesorios'],
+    ['Lentes de lectura', 'Café', 'Montura rectangular en funda de tela', 'Accesorios'],
+    ['Carpeta de apuntes', 'Azul', 'Broche elástico y separadores de colores', 'Documentos'],
+    ['Adaptador HDMI', 'Gris', 'Adaptador compacto con cable corto', 'Tecnología'],
+    ['Sombrero de ala corta', 'Arena', 'Cinta verde alrededor de la copa', 'Prendas de vestir'],
+    ['Tableta gráfica', 'Negro', 'Lápiz guardado en el lazo del estuche', 'Tecnología'],
+    ['Lonchera térmica', 'Rojo', 'Forro interior gris y asa acolchada', 'Otros'],
+    ['Llavero de bicicleta', 'Azul', 'Una llave pequeña y una cinta reflectante', 'Accesorios'],
+    ['Pañuelo estampado', 'Verde', 'Borde crema con figuras geométricas', 'Prendas de vestir'],
+    ['Portadocumentos', 'Negro', 'Cierre imantado y dos bolsillos interiores', 'Documentos'],
+    ['Batería portátil', 'Blanco', 'Puerto doble y luz de carga verde', 'Tecnología']
 ];
 
 const referencias = [
@@ -45,9 +65,9 @@ const normalizar = texto => texto
     .toLowerCase();
 
 async function vincularLote(cliente, reportes, administrador) {
-    const parejas = reportes.slice(0, 25).map((perdido, i) => ({
+    const parejas = reportes.slice(0, 35).map((perdido, i) => ({
         perdido, encontrado: reportes[i + 60],
-        estado: i < 21 ? 'CONFIRMADA' : i < 24 ? 'PENDIENTE' : 'RECHAZADA',
+        estado: i < 21 ? 'CONFIRMADA' : i === 24 ? 'RECHAZADA' : 'PENDIENTE',
         caracteristicas: 38, fecha: i % 2 ? 15 : 20, evento: i % 3 ? 0 : 20,
         entregado: i < 15
     }));
@@ -67,17 +87,22 @@ async function vincularLote(cliente, reportes, administrador) {
             SELECT perdido, encontrado, caracteristicas, fecha, 20, evento_real, caracteristicas + fecha + 20 + evento_real,
                    estado, fecha_revision, CASE WHEN estado <> 'PENDIENTE' THEN $2::integer END,
                    CASE WHEN estado <> 'PENDIENTE' THEN fecha_revision + interval '4 hours' END,
-                   CASE WHEN estado <> 'PENDIENTE' THEN 'Caso de ejemplo.' END
+                   CASE estado WHEN 'CONFIRMADA' THEN 'Se comprobó la descripción del objeto con la persona propietaria.'
+                               WHEN 'RECHAZADA' THEN 'El detalle distintivo indicado no coincide con el objeto encontrado.' END
             FROM datos RETURNING id_coincidencia, id_reporte_perdido
         )
         INSERT INTO entrega (id_coincidencia, id_usuario_admin, fecha_entrega, observaciones)
-        SELECT c.id_coincidencia, $2, d.fecha_revision + interval '1 day', 'Entrega de ejemplo.'
+        SELECT c.id_coincidencia, $2, d.fecha_revision + interval '1 day', 'El objeto se retiró en el punto de atención del campus.'
         FROM coincidencias c JOIN datos d ON d.perdido = c.id_reporte_perdido WHERE d.entregado
     `, [JSON.stringify(parejas), administrador]);
 
     await cliente.query(`
         INSERT INTO historial_estado (id_reporte, id_usuario, estado_anterior, estado_nuevo, fecha_cambio, observacion)
-        SELECT r.id_reporte, $2, anterior, nuevo, r.fecha_reporte + demora, 'Movimiento de ejemplo.'
+        SELECT r.id_reporte, $2, anterior, nuevo, r.fecha_reporte + demora,
+            CASE nuevo WHEN 'PUBLICADO' THEN 'Se registró el reporte en el portal.'
+                       WHEN 'EN_REVISION' THEN 'Se revisó la información del reporte.'
+                       WHEN 'RECUPERADO' THEN 'Se confirmó la devolución del objeto.'
+                       ELSE 'Se archivó el reporte tras el cierre.' END
         FROM reporte r CROSS JOIN LATERAL (VALUES
             (NULL, 'PUBLICADO', interval '0 hours', r.id_reporte = ANY($3::integer[])),
             ('PUBLICADO', 'EN_REVISION', interval '4 hours', r.estado IN ('EN_REVISION', 'RECUPERADO', 'CERRADO')),
@@ -86,6 +111,7 @@ async function vincularLote(cliente, reportes, administrador) {
         ) AS movimientos(anterior, nuevo, demora, activo)
         WHERE r.id_reporte = ANY($1::integer[]) AND activo
     `, [reportes, administrador, reportes.slice(0, 5)]);
+    return parejas.length;
 }
 
 const cargarDatos = async administrador => {
@@ -134,15 +160,11 @@ const cargarDatos = async administrador => {
         }
 
         const estudiantes = [];
-        const lote = crypto.randomUUID();
-
         for (let i = 0; i < 50; i++) {
             const nombre = nombres[i % nombres.length];
             const apellido = apellidos[Math.floor(i / nombres.length)];
 
-            const correo = normalizar(
-                `${nombre}.${apellido}+${lote}@example.com`
-            );
+            const direccion = normalizar(`${nombre}.${apellido}`);
 
             const hash = await bcrypt.hash(
                 crypto.randomBytes(32).toString('hex'), 10
@@ -151,9 +173,18 @@ const cargarDatos = async administrador => {
             const resultado = await cliente.query(`
                 INSERT INTO usuario
                     (nombre, apellido, correo, contrasena, rol, estado, es_temporal)
-                VALUES ($1, $2, $3, $4, 'USUARIO', false, true)
+                SELECT $1, $2, disponible.correo, $4, 'USUARIO', false, true
+                FROM (
+                    SELECT candidato.correo
+                    FROM generate_series(1, 51) AS n
+                    CROSS JOIN LATERAL (
+                        SELECT $3::text || CASE WHEN n = 1 THEN '' ELSE '.' || n::text END || '@example.com' AS correo
+                    ) AS candidato
+                    WHERE NOT EXISTS (SELECT 1 FROM usuario u WHERE u.correo = candidato.correo)
+                    ORDER BY n LIMIT 1
+                ) AS disponible
                 RETURNING id_usuario
-            `, [nombre, apellido, correo, hash]);
+            `, [nombre, apellido, direccion, hash]);
 
             const id = resultado.rows[0].id_usuario;
             estudiantes.push(id);
@@ -179,9 +210,14 @@ const cargarDatos = async administrador => {
                 : secuencia < (i < 60 ? 28 : 27) ? 'EN_REVISION' : 'PUBLICADO';
             const referencia = referencias[i % referencias.length];
             const hora = `${8 + i % 10}:${i % 2 === 0 ? '15' : '45'}`;
-            const descripcion = tipo === 'PERDIDO'
-                ? `Vi el objeto por última vez en ${ubicacion.nombre}, ${referencia}, alrededor de las ${hora}. Volví al mismo punto más tarde y ya no estaba.`
-                : `Encontré el objeto en ${ubicacion.nombre}, ${referencia}, alrededor de las ${hora}. Lo recogí al ver que llevaba un rato en el lugar sin que nadie lo reclamara.`;
+            const descripciones = tipo === 'PERDIDO' ? [
+                `Pasé por ${ubicacion.nombre} alrededor de las ${hora} y dejé mi ${objeto[0].toLowerCase()} ${referencia}. Volví después de clase y ya no estaba.`,
+                `La última vez que tuve mi ${objeto[0].toLowerCase()} fue en ${ubicacion.nombre}, ${referencia}, cerca de las ${hora}. Pregunté a quienes estaban allí y no lo habían visto.`
+            ] : [
+                `Encontré este objeto en ${ubicacion.nombre}, ${referencia}, aproximadamente a las ${hora}. Avisé al personal del lugar para que pudieran localizar a su dueño.`,
+                `Al pasar por ${ubicacion.nombre} a las ${hora} vi el objeto ${referencia}. Pregunté a las personas cercanas y nadie lo reclamó.`
+            ];
+            const descripcion = descripciones[i % descripciones.length];
 
             const fecha = new Date();
             fecha.setUTCDate(fecha.getUTCDate() - 3 - (secuencia * 3 % 85) + (i >= 60 && secuencia % 2 ? 1 : 0));
@@ -224,7 +260,7 @@ const cargarDatos = async administrador => {
                 VALUES ('reporte', $1)
             `, [resultado.rows[0].id_reporte]);
         }
-        await vincularLote(cliente, reportes, administrador);
+        const coincidencias = await vincularLote(cliente, reportes, administrador);
 
         const vencimiento = await cliente.query(`
             UPDATE carga_inicial SET fecha_expiracion = statement_timestamp() + interval '24 hours'
@@ -236,6 +272,7 @@ const cargarDatos = async administrador => {
             mensaje: 'Datos iniciales cargados correctamente',
             estudiantes: estudiantes.length,
             reportes: reportes.length,
+            coincidencias,
             fecha_expiracion: vencimiento.rows[0].fecha_expiracion
         };
 

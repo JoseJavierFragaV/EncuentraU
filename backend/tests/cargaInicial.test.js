@@ -145,6 +145,7 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         ));
         assert.deepEqual(cargas.map(carga => carga.reportes || 0).sort(), [0, 100]);
         assert.deepEqual(cargas.map(carga => carga.estudiantes || 0).sort(), [0, 50]);
+        assert.deepEqual(cargas.map(carga => carga.coincidencias || 0).sort(), [0, 35]);
         assert.equal(cargas[0].fecha_expiracion, cargas[1].fecha_expiracion);
         const horasRestantes = (Date.parse(cargas[0].fecha_expiracion) - Date.now()) / 3_600_000;
         assert.ok(horasRestantes > 23.99 && horasRestantes <= 24);
@@ -165,6 +166,24 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         assert.equal(metricasTemporales.indicadores.reportes, 100);
         assert.equal(metricasTemporales.indicadores.entregas, 15);
         assert.equal(metricasTemporales.indicadores.confirmadas, 21);
+        const casosTemporales = '/coincidencias?alcance=temporales';
+        const primera = await pedir(casosTemporales, 200, comoAdmin);
+        const segunda = await pedir(`${casosTemporales}&pagina=2`, 200, comoAdmin);
+        assert.equal(primera.hayMas, true);
+        assert.equal(segunda.hayMas, false);
+        const casos = [...primera.casos, ...segunda.casos];
+        assert.equal(new Set(casos.map(caso => caso.id_coincidencia)).size, 35);
+        assert.ok(casos.every(caso => caso.es_temporal && caso.nivel >= 1 && caso.nivel <= 5));
+        const confirmadas = await pedir(`${casosTemporales}&estado=CONFIRMADA`, 200, comoAdmin);
+        assert.ok(confirmadas.casos.every(caso => caso.estado === 'CONFIRMADA' && caso.es_temporal));
+        const { casos: originales } = await pedir('/coincidencias?alcance=originales', 200, comoAdmin);
+        assert.ok(originales.every(caso => !caso.es_temporal));
+        await pedir(casosTemporales, 403, comoEstudiante);
+        await pedir('/coincidencias?alcance=invalido', 400, comoAdmin);
+        const pendiente = casos.find(caso => caso.estado === 'PENDIENTE');
+        await pedir(`/coincidencias/${pendiente.id_coincidencia}/revision`, 404, {
+            ...comoAdmin, metodo: 'PATCH', body: { decision: 'RECHAZADA', nota: 'Revisión de caso temporal' }
+        });
         const { rows: [historial] } = await db.query(`
             SELECT count(*)::int AS total FROM historial_estado h JOIN reporte r USING (id_reporte) WHERE r.es_temporal
         `);
@@ -175,7 +194,7 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         const usuarios = await pedir('/usuarios', 200, comoAdmin);
         assert.equal(usuarios.filter(usuario => usuario.es_temporal).length, 50);
         usuarioTemporal = usuarios.find(usuario => usuario.es_temporal);
-        assert.match(usuarioTemporal.correo, /@example\.com$/);
+        assert.match(usuarioTemporal.correo, /^[a-z]+\.[a-z]+@example\.com$/);
         assert.equal(usuarioTemporal.estado, false);
         await pedir('/auth/login', 401, {
             metodo: 'POST', body: { correo: usuarioTemporal.correo, contrasena }
@@ -241,6 +260,7 @@ test('Carga inicial y portal estudiantil en PostgreSQL', { timeout: 60_000 }, as
         await db.query("UPDATE carga_inicial SET fecha_expiracion = now() - interval '1 second'");
         assert.equal((await pedir('/reportes', 200, comoAdmin)).length, 2);
         assert.equal((await pedir('/usuarios', 200, comoAdmin)).length, 2);
+        assert.deepEqual((await pedir('/coincidencias?alcance=temporales', 200, comoAdmin)).casos, []);
         await detener();
         await iniciar();
         const limite = Date.now() + 3000;

@@ -15,12 +15,13 @@ router.param('id', (req, res, next, id) => {
 });
 
 router.get('/', soloAdmin, async (req, res) => {
-    const { estado } = req.query;
+    const { estado, alcance = 'todos' } = req.query;
     const pagina = Number(req.query.pagina ?? 1);
-    if (estado && !estados.includes(estado) || !Number.isInteger(pagina) || pagina < 1 || pagina > 10000) {
+    if ((estado && !estados.includes(estado)) || !['todos', 'originales', 'temporales'].includes(alcance)
+        || !Number.isInteger(pagina) || pagina < 1 || pagina > 10000) {
         return res.status(400).json({ mensaje: 'Filtro de coincidencias inválido.' });
     }
-    return res.json(await recuperacion.listar(estado || null, pagina));
+    return res.json(await recuperacion.listar(estado || null, pagina, alcance));
 });
 
 router.post('/:id/reclamo', async (req, res) => {

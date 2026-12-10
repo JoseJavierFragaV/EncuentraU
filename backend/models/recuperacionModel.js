@@ -6,6 +6,7 @@ const activos = new Set(['PUBLICADO', 'EN_REVISION']);
 const detalle = `
     SELECT c.*, p.nombre_objeto AS perdido, e.nombre_objeto AS encontrado,
            p.id_usuario AS propietario, p.estado AS estado_perdido, e.estado AS estado_encontrado,
+           p.es_temporal,
            u.nombre || ' ' || u.apellido AS nombre_propietario, u.correo AS correo_propietario,
            p.caracteristicas AS caracteristicas_perdido, e.caracteristicas AS caracteristicas_encontrado,
            p.descripcion AS descripcion_perdido, e.descripcion AS descripcion_encontrado,
@@ -17,25 +18,33 @@ const detalle = `
     JOIN usuario u ON u.id_usuario = p.id_usuario
     LEFT JOIN reclamo r USING (id_coincidencia)
     LEFT JOIN entrega d USING (id_coincidencia)
-    WHERE NOT p.es_temporal AND NOT e.es_temporal
 `;
 
 function exigir(condicion, status, mensaje) {
     if (!condicion) throw Object.assign(new Error(mensaje), { status });
 }
 
-async function listar(estado, pagina) {
+async function listar(estado, pagina, alcance = 'todos') {
     const { rows } = await pool.query(
-        `${detalle} AND ($1::text IS NULL OR c.estado = $1)
+        `${detalle}
+         LEFT JOIN carga_inicial cp ON cp.entidad = 'reporte' AND cp.id_registro = p.id_reporte
+         LEFT JOIN carga_inicial ce ON ce.entidad = 'reporte' AND ce.id_registro = e.id_reporte
+         WHERE ($1::text IS NULL OR c.estado = $1) AND (
+             ($3 <> 'temporales' AND NOT p.es_temporal AND NOT e.es_temporal)
+             OR ($3 <> 'originales' AND p.es_temporal AND e.es_temporal
+                 AND cp.fecha_expiracion > statement_timestamp() AND ce.fecha_expiracion > statement_timestamp())
+         )
          ORDER BY (r.evidencia IS NOT NULL AND c.estado = 'PENDIENTE') DESC,
                   c.puntaje_total DESC, c.id_coincidencia DESC LIMIT 21 OFFSET $2`,
-        [estado, (pagina - 1) * 20]
+        [estado, (pagina - 1) * 20, alcance]
     );
     return { casos: rows.slice(0, 20).map(presentarCoincidencia), hayMas: rows.length > 20 };
 }
 
 async function obtenerCaso(cliente, id) {
-    const { rows: [caso] } = await cliente.query(`${detalle} AND c.id_coincidencia = $1`, [id]);
+    const { rows: [caso] } = await cliente.query(
+        `${detalle} WHERE NOT p.es_temporal AND NOT e.es_temporal AND c.id_coincidencia = $1`, [id]
+    );
     exigir(caso, 404, 'Coincidencia no encontrada.');
     return caso;
 }
