@@ -114,3 +114,9 @@ El 8 de diciembre de 2026 se publicó `2ff8df9` desde `main` en GitHub, Render y
 - [x] Mostrar coincidencias vigentes con un filtro por origen y un acceso desde **Reportes**. Mantener el aislamiento de los casos temporales y generar 35 coincidencias con descripciones similares a las de reportes del campus.
 - [x] Verificar las nueve pruebas de integración, incluida la visibilidad de 35 coincidencias administrativas, filtros, paginación y ocultamiento tras vencer.
 - [x] Corregir el texto visible del caso del estuche y verificar que siguen registrados ambos reportes recuperados y la entrega.
+- [x] Verificar en Vercel el acceso desde **Reportes**, el nombre de administración y las 25 coincidencias del lote activo, repartidas en dos páginas. Las cargas nuevas incluyen 35 coincidencias.
+
+## Fechas del catálogo de eventos · 10 de diciembre de 2026
+
+- [x] Usar `fecha_evento` al listar, crear y editar eventos en el panel. Mostrar las fechas en formato día/mes/año.
+- [x] Consultar el catálogo de producción. Siete eventos tienen fecha guardada y Jornadas FICA sigue pendiente de una fecha confirmada.

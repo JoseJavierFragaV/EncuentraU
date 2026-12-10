@@ -36,7 +36,7 @@ function Eventos({ token }) {
             const datos = {
                 nombre,
                 descripcion,
-                fecha
+                fecha_evento: fecha
             };
 
             if (idEditar) {
@@ -69,7 +69,7 @@ function Eventos({ token }) {
         setIdEditar(evento.id_evento);
         setNombre(evento.nombre);
         setDescripcion(evento.descripcion || '');
-        setFecha(evento.fecha ? evento.fecha.substring(0, 10) : '');
+        setFecha(evento.fecha_evento || '');
         setMensaje('');
         setError('');
     };
@@ -135,8 +135,9 @@ function Eventos({ token }) {
                         </div>
 
                         <div>
-                            <label>Fecha del evento</label>
+                            <label htmlFor="fecha-evento">Fecha del evento</label>
                             <input
+                                id="fecha-evento"
                                 type="date"
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
@@ -200,8 +201,8 @@ function Eventos({ token }) {
                                     <td>{evento.nombre}</td>
                                     <td>{evento.descripcion || 'Sin descripción'}</td>
                                     <td>
-                                        {evento.fecha
-                                            ? evento.fecha.substring(0, 10)
+                                        {evento.fecha_evento
+                                            ? evento.fecha_evento.split('-').reverse().join('/')
                                             : 'Sin fecha'}
                                     </td>
                                     <td>
