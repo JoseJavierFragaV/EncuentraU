@@ -63,6 +63,7 @@ export default function Dashboard({ token, onSeccion }) {
                     ['Coincidencias confirmadas', indicadores.confirmadas], ['Objetos recuperados', indicadores.recuperados],
                     ['Entregas', indicadores.entregas], ['Tasa de recuperación', `${formato.format(indicadores.tasa)} %`],
                     ['Tiempo medio de entrega', indicadores.horas == null ? 'Sin entregas' : `${formato.format(indicadores.horas)} h`]
+                    
                 ].map(([etiqueta, valor]) => <article className="gestion-kpi" key={etiqueta}>
                     <span>{etiqueta}</span><strong>{typeof valor === 'number' ? formato.format(valor) : valor}</strong>
                 </article>)}
@@ -71,6 +72,14 @@ export default function Dashboard({ token, onSeccion }) {
                 <Barras titulo="Reportes por categoría" filas={actual.datos.categorias} />
                 <Barras titulo="Reportes por ubicación" filas={actual.datos.ubicaciones} />
                 <Barras titulo="Reportes por estado" filas={actual.datos.estados} />
+                <section className="gestion-panel">
+                
+            <h3>Incidencias por evento</h3>
+                <table className="gestion-meses"><thead><tr><th>Evento</th><th>Pérdidas</th><th>Hallazgos</th><th>Total</th></tr> </thead>
+                    <tbody> {(actual.datos.eventos || []).map(e => (<tr key={e.nombre}><td>{e.nombre}</td><td>{e.perdidos}</td><td>{e.encontrados}</td><td>{e.total}</td></tr>))}</tbody>
+                </table>
+                </section>
+ 
                 <section className="gestion-panel">
                     <h3>Actividad por mes</h3>
                     {actual.datos.meses.length ? <table className="gestion-meses"><thead><tr><th>Mes</th><th>Reportes</th><th>Entregas</th></tr></thead>

@@ -404,7 +404,6 @@ function Reportes({ token, onVerCoincidencias }) {
 
             {mensaje && <div className="reporte-mensaje">{mensaje}</div>}
             {error && <div className="reporte-error">{error}</div>}
-
             <div className="reporte-tabla">
                 <h3>Listado de reportes</h3>
                 <div className="gestion">

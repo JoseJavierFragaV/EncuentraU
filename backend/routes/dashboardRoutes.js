@@ -60,6 +60,19 @@ router.get('/', verificarToken, soloAdmin, async (req, res) => {
         ARRAY(SELECT json_build_object('nombre', u.nombre, 'total', count(*))
             FROM reportes r JOIN ubicacion u USING (id_ubicacion) GROUP BY u.id_ubicacion ORDER BY count(*) DESC, u.nombre LIMIT 8
         ) AS ubicaciones,
+       ARRAY(
+            SELECT json_build_object(
+            'nombre', e.nombre,
+            'perdidos', count(*) FILTER (WHERE r.tipo = 'PERDIDO'),
+            'encontrados', count(*) FILTER (WHERE r.tipo = 'ENCONTRADO'),
+            'total', count(*)
+            )
+            FROM reportes r
+            JOIN evento e USING (id_evento)
+            GROUP BY e.id_evento
+            ORDER BY count(*) DESC
+) AS eventos,
+
         ARRAY(SELECT json_build_object('nombre', estado, 'total', count(*))
             FROM reportes GROUP BY estado ORDER BY count(*) DESC, estado
         ) AS estados,
